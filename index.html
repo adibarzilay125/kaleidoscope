@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kaleidoscope Generator</title>
+<title>Kaleidoscope</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;500&display=swap" rel="stylesheet">
@@ -117,28 +117,35 @@
   body.breathe #stage { cursor: default; }
 
   /* ---- step 3: intro card (Figma frame 86:222, everything scaled ×0.753 like the rest of the text) ---- */
-  #step3 { --v: min(1px, 0.06614vw); position: fixed; left: 50%; top: 50%; transform: translate(-50%, -48%);
-    width: calc(733 * var(--v) * .753); min-width: min(88vw, 330px); padding: 0;
+  /* Figma 122:75 → 125:83: two sentences, one after the other, starting at y 793 of the 982 frame */
+  #step3 { --v: min(1px, 0.06614vw); position: fixed; left: 50%; top: calc(100% * 0.875); transform: translate(-50%, 8px);
+    width: calc(760 * var(--v)); min-width: min(92vw, 360px); padding: 0;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; color: var(--ink); text-align: center;
     font-size: max(9px, calc(12.0 * var(--v))); line-height: 1.9;
     opacity: 0; pointer-events: none; transition: opacity .8s ease, transform .8s ease; }
   #step3 .p1 { margin: 0 auto; }
   #step3 .p2 { margin-top: calc(25 * var(--v)); }
-  #ready { margin-top: calc(48 * var(--v)); border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit;
+  #ready { margin-top: calc(30 * var(--v)); border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit;
     color: var(--ink); cursor: pointer; transition: color .35s ease; }
   #ready:hover, #ready:focus-visible { color: var(--ink-dim); outline: none; }
-  body.card #step3 { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); transition-delay: 1.1s; }
+  body.card #step3 { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 1.1s; }
+  #step3 .p1 { opacity: 0; transition: opacity 1.1s ease; }
+  #step3 .p1.show { opacity: 1; }
+  #ready { opacity: 0; pointer-events: none; transition: opacity 1s ease, color .35s ease;
+    position: fixed; right: calc(52 * min(1px, 0.06614vw)); bottom: calc(52 * min(1px, 0.06614vw)); margin: 0 !important; z-index: 6; }
+  body.card #ready.show { opacity: 1; pointer-events: auto; }
+  #ready { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw))); letter-spacing: .04em; }
   #question { display: none !important; }   /* no title at the top any more */
   body.card #step2 { opacity: 0 !important; pointer-events: none !important; transition-delay: 0s; }
 
   /* ---- step 4: breathing (Figma frame 86:193) — same spot & size as the step-2 question ---- */
   #step4 { position: fixed; left: 0; right: 0; text-align: center; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; color: var(--ink);
-    bottom: calc(111 * min(1px, 0.06614vw)); font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
+    top: calc(100% * 0.875); margin: 0; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
     opacity: 0; pointer-events: none; transition: opacity .9s ease; }
   #count { display: inline-block; min-width: 1ch; }
   body.inhale #step4 { opacity: 1; transition-delay: .6s; }
   /* breath counter — frame 86:193: nine 11px dots, 21px apart, under the countdown (scaled like the text) */
-  #dots { position: fixed; left: 0; right: 0; bottom: calc(77 * min(1px, 0.06614vw) * .95); display: flex; justify-content: center;
+  #dots { position: fixed; left: 0; right: 0; top: calc(100% * 0.875 + max(36px, 50 * min(1px, 0.06614vw))); display: flex; justify-content: center;
     gap: max(7px, calc(10 * min(1px, 0.06614vw) * .753)); opacity: 0; pointer-events: none; transition: opacity .9s ease; }
   #dots i { width: max(6px, calc(11 * min(1px, 0.06614vw) * .753)); height: max(6px, calc(11 * min(1px, 0.06614vw) * .753));
     border-radius: 50%; background: var(--ink); opacity: .14; transition: opacity .6s ease, background .6s ease, box-shadow .6s ease, transform .5s ease; }
@@ -206,10 +213,12 @@
             mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 40%, transparent 60%);
     -webkit-mask-size: 260% 100%; mask-size: 260% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
     animation: glowSweep 7s ease-in-out infinite alternate; }
+  .glowtxt::after { display: none !important; }   /* the text stays plain and quiet — no coloured glow */
   @keyframes glowSweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
   /* back to the previous question — Figma 110:193 "undo 1": x 91, y 80 on the 1512 frame (icon scaled like the text) */
-  #stepBack { position: fixed; left: calc(72 * min(1px, 0.06614vw)); top: calc(51 * min(1px, 0.06614vw));
-    width: max(16px, calc(20 * min(1px, 0.06614vw))); height: max(16px, calc(20 * min(1px, 0.06614vw)));
+  /* top menu — Figma 122:56: undo at the far left, music rings at the far right, both 52px in from the edges */
+  #stepBack { position: fixed; left: calc(52 * min(1px, 0.06614vw)); top: calc(58 * min(1px, 0.06614vw));
+    width: max(16px, calc(21.2 * min(1px, 0.06614vw))); height: max(16px, calc(21.2 * min(1px, 0.06614vw)));
     border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); opacity: 0; pointer-events: none;
     transition: opacity .6s ease, color .35s ease; }
   #stepBack svg { width: 100%; height: 100%; display: block; }
@@ -219,11 +228,21 @@
   #backBtn { display: none !important; }   /* one back button for every stage now */
   /* music — Figma 110:193 "image 23": 30px rings at the top right (centre 83px from the right edge, y 97).
      The rings ripple while music plays; a click stops both the music and the motion. */
-  #musicBtn { position: fixed; right: calc(72 * min(1px, 0.06614vw)); top: calc(50 * min(1px, 0.06614vw));
-    width: max(18px, calc(22.6 * min(1px, 0.06614vw))); height: max(18px, calc(22.6 * min(1px, 0.06614vw)));
+  #musicBtn { position: fixed; right: calc(51.5 * min(1px, 0.06614vw)); top: calc(57 * min(1px, 0.06614vw));
+    width: max(18px, calc(24.5 * min(1px, 0.06614vw))); height: max(18px, calc(24.5 * min(1px, 0.06614vw)));
     border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); opacity: 0; pointer-events: none;
     transition: opacity .6s ease, color .35s ease; }
   body:not(.intro) #musicBtn { opacity: 1; pointer-events: auto; }
+  /* Figma 118:48 — a small square left of the music rings: capture just your shape */
+  #capBtn { position: fixed; right: calc(103 * min(1px, 0.06614vw)); top: calc(59 * min(1px, 0.06614vw));
+    width: max(16px, calc(20.5 * min(1px, 0.06614vw))); height: max(16px, calc(20.5 * min(1px, 0.06614vw)));
+    border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); opacity: 0; pointer-events: none;
+    transition: opacity .6s ease, color .35s ease; }
+  #capBtn svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #capBtn:hover, #capBtn:focus-visible { color: var(--ink-dim); outline: none; }
+  body:not(.intro):not(.inhale) #capBtn { opacity: 1; pointer-events: auto; }
+  #capFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .5s ease; }
+  #capFlash.on { opacity: .55; transition: none; }
   #musicBtn:hover { color: var(--ink-dim); }
   #musicBtn svg { width: 100%; height: 100%; display: block; overflow: visible; }
   #musicBtn .ring { transform-origin: 15px 15px; transform-box: view-box; animation: ripple 2.4s ease-in-out infinite; }
@@ -232,18 +251,29 @@
   @keyframes ripple { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .55; } }
   #musicBtn.off .ring { animation-play-state: paused; }
   /* welcome note on the first page — Figma 109:185 (text scaled ×0.753 like the rest) */
-  #hello { position: fixed; left: calc(80 * min(1px, 0.06614vw)); top: calc(50% - 62 * min(1px, 0.06614vw));
-    width: max(220px, calc(360 * min(1px, 0.06614vw))); color: var(--ink); z-index: 5;
+  /* welcome — Figma 118:3 → 118:13 → 118:22 → 118:36: one sentence at a time, in the middle of an empty page */
+  #hello { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center;
+    width: min(92vw, max(320px, calc(700 * min(1px, 0.06614vw)))); color: var(--ink); z-index: 5;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(11.28 * min(1px, 0.06614vw)));
     opacity: 0; pointer-events: none; transition: opacity .6s ease; }
   #hello.on { opacity: 1; }
   #hello { transition: opacity 1.6s ease !important; }
-  .hello-top { display: flex; letter-spacing: .04em; margin-bottom: calc(10 * min(1px, 0.06614vw)); }
+  .hello-top { display: flex; justify-content: center; letter-spacing: .04em; margin-bottom: calc(10 * min(1px, 0.06614vw)); }
   #helloHide { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; color: #989898; cursor: pointer;
     opacity: 0; transition: opacity .5s ease, color .3s ease; }
   #helloHide.on { opacity: 1; }
   #helloHide:hover, #helloHide:focus-visible { color: var(--ink); outline: none; }
-  .hello-p { line-height: 1.73; letter-spacing: .02em; min-height: 5.2em; }
+  .hello-f { white-space: pre-line; margin: 0; line-height: 1.9; letter-spacing: .04em; opacity: 0; transition: opacity 1.1s ease; }
+  .hello-f.show { opacity: 1; }
+  #stage { transition: opacity 1.4s ease; }
+  /* glass — from Figma 118:55, but hugging the letters themselves: a soft frosted outline around each glyph */
+  .glass, .gq, #ready, .part {
+    text-shadow: 0 0 .5px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.65), 0 0 5px rgba(230,230,230,.55),
+                 0 0 10px rgba(217,217,217,.4), 0 0 18px rgba(217,217,217,.25); }
+  .hello-f, #step3 .p1, #step5 .d1, #step4, #step2 p, .gq { line-height: 2.3 !important; }
+  #step3 .p1, .gq, #step4 { margin: 0; }
+  body.welcoming #capBtn { opacity: 0 !important; pointer-events: none !important; }
+  .hello-p { line-height: 1.9; letter-spacing: .02em; min-height: 7.6em; white-space: pre-line; }
   .hello-p::after, .hello-t.typing::after { content: "▍"; opacity: .5; animation: caret 1s steps(1) infinite; }
   .hello-p.done::after { display: none; }
   @keyframes caret { 50% { opacity: 0; } }
@@ -255,7 +285,7 @@
     transition: opacity .6s ease, color .35s ease; }
   #infoBtn svg { width: 100%; height: 100%; display: block; overflow: visible; }
   #infoBtn:hover, #infoBtn[aria-expanded="true"] { color: var(--ink-dim); }
-  body.guided:not(.breathe) #infoBtn { opacity: 1; pointer-events: auto; }
+  #infoBtn, #infoText { display: none !important; }   /* the info note now lives in the welcome text */
   #infoText { position: fixed; left: calc(1033 * min(1px, 0.06614vw)); top: calc(56 * min(1px, 0.06614vw));
     width: max(220px, calc(279 * min(1px, 0.06614vw))); color: var(--ink); pointer-events: none;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(11.28 * min(1px, 0.06614vw)));
@@ -263,6 +293,18 @@
   #infoText.on { opacity: 1; transform: none; }
   body:not(.guided) #infoText, body.breathe #infoText { opacity: 0 !important; }
   /* tip beside the pointer while a question waits for you */
+  /* body question: the name of the area floats beside the shape, which moves to that height and breathes in its rhythm */
+  /* Skip — Figma 122:56: bottom right, only while the opening sentences play */
+  #skipBtn { position: fixed; right: calc(52 * min(1px, 0.06614vw)); bottom: calc(52 * min(1px, 0.06614vw)); z-index: 6;
+    border: 0; background: none; padding: 0; cursor: pointer; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300;
+    font-size: max(9px, calc(12.0 * min(1px, 0.06614vw))); letter-spacing: .04em; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .8s ease, color .35s ease; }
+  body.welcoming #skipBtn { opacity: 1; pointer-events: auto; transition-delay: 1s, 0s; }
+  #skipBtn:hover, #skipBtn:focus-visible { color: var(--ink-dim); outline: none; }
+  #bodyLabel { position: fixed; left: 0; top: 0; margin: 0; pointer-events: none; z-index: 6; white-space: nowrap;
+    font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
+    letter-spacing: .04em; color: var(--ink); opacity: 0; transition: opacity .6s ease; will-change: transform; }
+  #bodyLabel.on { opacity: 1; }
+  #bodyLabel { text-align: center; }
   #doneTip { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; white-space: nowrap;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: 9px; letter-spacing: .04em; color: var(--ink);
     opacity: 0; transition: opacity .6s ease; will-change: transform; }
@@ -282,11 +324,15 @@
     font-size: 11px; padding: 6px 13px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  #shot { position: fixed; inset: 0; background: rgba(17,17,17,.6); display: none; align-items: center; justify-content: center;
+  body:has(#shot.show) #doneTip { display: none; }
+  #shot { position: fixed; inset: 0; background: color-mix(in srgb, var(--paper-css, #f3f0ea) 82%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); display: none; align-items: center; justify-content: center;
     flex-direction: column; gap: 12px; z-index: 10; padding: 24px; }
   #shot.show { display: flex; }
-  #shot img { max-width: min(90vw, 900px); max-height: 72vh; border-radius: 12px; box-shadow: 0 20px 60px var(--ink-dim); }
-  #shot p { color: #fff; font-size: 11px; }
+  #shot img { max-width: min(80vw, 700px); max-height: 64vh; }
+  #shot p, #shot .btn { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(11.28 * min(1px, 0.06614vw))); color: var(--ink); letter-spacing: .02em; }
+  #shot .btn { border: 0 !important; background: none !important; padding: 0; cursor: pointer; color: var(--ink) !important; }
+  #shot .btn:hover { color: var(--ink-dim) !important; }
+  #shot .row-btns { gap: calc(48 * min(1px, 0.06614vw)) !important; }
   #shot .row-btns { display: flex; gap: 8px; }
 
   /* ---- intro (landing) state ---- */
@@ -351,7 +397,7 @@
   <button class="copy" id="breathe" type="button">Let’s breathe</button>
 
   <section id="step2" aria-hidden="true">
-    <p class="glowtxt">Can you notice where it sits in your body ?</p>
+    <p class="glowtxt"><span class="glass">Can you notice where it sits in your body ?</span></p>
     <div class="parts">
       <button class="part" type="button">Chest &amp; Heart</button>
       <button class="part" type="button">Throat &amp; Neck</button>
@@ -363,15 +409,15 @@
   </section>
 
   <section id="step3" aria-hidden="true" role="dialog">
-    <p class="p1">We’re gonna breathe now.<br>Before we begin, find a quiet, comfortable space where you can relax and enjoy your creation.</p>
-    <button id="ready" type="button">I’m ready</button>
+    <p class="p1"><span class="glass">This is your feeling. You gave it a color, a shape, a size and a pace.<br>Now let’s breathe with it, slowly, and watch how it changes with you.</span></p>
   </section>
 
+  <button id="ready" type="button">I’m ready</button>
   <p id="step4" aria-live="polite"></p>
   <div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
   <section id="step5" aria-hidden="true" role="dialog">
-    <p class="d1">You’ve completed your practice.<br>Take a moment to notice how you feel.</p>
+    <p class="d1"><span class="glass">You’ve completed your practice.<br>Take a moment to notice how your feeling has changed.</span></p>
     <p class="d2">You can always repeat as many times as you wish and return to this space whenever you need to.</p>
     <p class="d3">Be gentle with yourself. I’m always here when you</p>
     <div class="choices">
@@ -387,10 +433,13 @@
   </button>
 
 
-  <p id="q0" class="gq glowtxt">If your feeling had a color, what would it be ?</p>
-  <p id="q1" class="gq glowtxt">Does it feel small or big ?</p>
-  <p id="q2" class="gq glowtxt">If this feeling had a shape, what would it look like ?</p>
-  <p id="q3" class="gq glowtxt">Is it moving fast or slow ?</p>
+  <p id="q0" class="gq glowtxt">Let’s begin gently. If your feeling had a color, what would it be ?</p>
+  <p id="q1" class="gq glowtxt">Notice how much room it takes up inside you. Does it feel small or big ?</p>
+  <p id="q2" class="gq glowtxt">Now let it take form. If this feeling had a shape, what would it look like ?</p>
+  <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
+  <button id="skipBtn" type="button">Skip</button>
+  <p id="bodyLabel" class="glass" aria-live="polite"></p>
+  <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
   <button id="stepBack" type="button" title="Back" aria-label="Back to the previous question">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
@@ -403,10 +452,11 @@
       <circle class="ring" cx="15" cy="15" r="13.6"/>
     </svg>
   </button>
-  <section id="hello" aria-live="polite">
-    <div class="hello-top"><span class="hello-t" data-full="Hello"></span></div>
-    <p class="hello-p" data-full="Before we begin, please find a quiet, comfortable space where you can relax and focus on yourself."></p>
-  </section>
+  <button id="capBtn" type="button" title="Capture my shape" aria-label="Capture an image of my shape">
+    <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width=".9" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27"/></svg>
+  </button>
+  <div id="capFlash"></div>
+  <section id="hello" aria-live="polite"><p class="hello-f"></p></section>
   <button id="infoBtn" type="button" aria-label="About" aria-expanded="false">
     <svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14.4" fill="none" stroke="currentColor" stroke-width=".8"/>
       <circle cx="15" cy="10.2" r=".9" fill="currentColor"/><path d="M15 13.2v7.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
@@ -466,10 +516,10 @@
 
   <div id="shot">
     <img id="shotImg" alt="Kaleidoscope snapshot">
-    <p>Right-click (or long-press on mobile) to save the image</p>
+    <p>Your shape. Right-click (or long-press) to save it</p>
     <div class="row-btns">
-      <a class="btn" id="shotDl" download="kaleidoscope.png" style="text-decoration:none;color:#fff;background:transparent;border-color:rgba(255,255,255,.4)">Download</a>
-      <button class="btn" id="shotClose" style="color:#fff;background:transparent;border-color:rgba(255,255,255,.4)">Close</button>
+      <button class="btn" id="shotDl" type="button">Save</button>
+      <button class="btn" id="shotClose">Close</button>
     </div>
   </div>
 
@@ -558,52 +608,71 @@
       o.connect(g); g.connect(wet); g.connect(dry);
       o.start(t); o.stop(t + 2.7);
     }
-    // a gentle music-box melody: a slow pentatonic phrase that loops with small variations
-    const PHRASE = [7, null, 9, 11, null, 9, 7, 4, null, 5, 7, null, 4, null, 2, null,
-                    7, null, 9, 12, null, 11, 9, 7, null, 5, 4, null, 2, null, 0, null];
-    let melodyOn = false;
-    function box(freq, vel) {
+    // ---- the music builds itself, one layer per question ----
+    // In the spirit of Brian Eno's tape loops and Philip Glass's repeating figures rather than "wellbeing app" music:
+    // 1 colour: a handful of soft electric-piano notes, each looping on its own odd length (17.8s, 20.1s, 23.3s…),
+    //           so they drift in and out of phase and the music never repeats the same way twice
+    // 2 shape: + very low notes on even longer loops
+    // 3 size:  + a quiet Glass-like arpeggio, a broken chord turning over and over, changing chord every few turns
+    // 4 pace:  + a second, higher figure in a different length (4 against 6), whose pulse follows the pace you chose
+    let LAYERS = 0, tempo = 1, loops = [], arpT = 0, aStep = 0;
+    const A3 = 220, st = (n, base = A3) => base * Math.pow(2, n / 12);
+    function ep(freq, vel, decay = 7) {        // soft electric piano: round attack, long tail into the room
       if (!ctx || muted) return;
       const t = ctx.currentTime;
-      [[1, 1, "sine"], [2, 0.18, "sine"], [4.02, 0.05, "sine"], [1, 0.25, "triangle"]].forEach(([mul, a, type]) => {
+      [[1, 1, "sine"], [2, 0.12, "sine"], [3, 0.03, "sine"], [1, 0.08, "triangle"]].forEach(([m, a, type]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = type; o.frequency.value = freq * mul;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * a * 0.12, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-        o.connect(g); g.connect(dry); g.connect(wet); o.start(t); o.stop(t + 2.3);
+        o.type = type; o.frequency.value = freq * m; o.detune.value = (Math.random() - 0.5) * 6;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * a * 0.11, t + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + decay * (m > 1 ? 0.5 : 1));
+        o.connect(g); g.connect(wet); g.connect(dry); o.start(t); o.stop(t + decay + 0.1);
       });
     }
-    // ---- the music builds itself, one layer per question ----
-    // 1 colour: a soft pad · 2 shape: + a slow bass · 3 size: + the music-box melody
-    // 4 pace: + a high shimmer whose speed follows the pace you choose · breathing: everything, softly
-    let LAYERS = 0, mStep = 0, mTimer = 0, tempo = 1;
-    function shimmerNote(freq, vel) {
+    function pluck(freq, vel) {                // the arpeggio voice: soft, short, a little hollow
       if (!ctx || muted) return;
-      const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = freq;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.035, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-      o.connect(g); g.connect(wet); o.start(t); o.stop(t + 1.5);
+      const t = ctx.currentTime, f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1400;
+      f.connect(dry); f.connect(wet);
+      [[1, 1, "triangle"], [2, 0.15, "sine"]].forEach(([m, a, type]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = freq * m;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * a * 0.05, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        o.connect(g); g.connect(f); o.start(t); o.stop(t + 1);
+      });
     }
-    function melodyTick() {
-      if (LAYERS < 2) { mTimer = setTimeout(melodyTick, 520); return; }
-      // bass: a deep note every half bar
-      if (mStep % 8 === 0) box(note(mStep % 16 === 0 ? -5 : -3, 196), 0.5);
-      // melody
+    // [loop length in seconds, semitones from A3, needs layer]
+    const LOOPS = [[17.8, 3, 1], [20.1, 7, 1], [23.3, 12, 1], [26.9, 10, 1], [31.7, 15, 1], [21.5, 19, 1],
+                   [29.3, -12, 2], [37.1, -9, 2], [43.0, -17, 2]];
+    function startLoops() {
+      stopLoops();
+      loops = LOOPS.map(([len, n, need], i) => {
+        const L = { tm: 0 };
+        const play = () => {
+          if (LAYERS >= need) need >= 2 ? ep(st(n), 0.55, 9) : ep(st(n), 0.5);
+          L.tm = setTimeout(play, len * 1000);
+        };
+        L.tm = setTimeout(play, 600 + i * 1700 + Math.random() * 1500);   // staggered entrances
+        return L;
+      });
+    }
+    function stopLoops() { loops.forEach(L => clearTimeout(L.tm)); loops = []; }
+    // chords as semitones from A3: Am · F · C · G — the arpeggio turns each one over a few times
+    const CHORDS = [[0, 3, 7, 12], [-4, 0, 3, 8], [3, 7, 10, 15], [-2, 2, 5, 10]];
+    const FIG1 = [0, 1, 2, 3, 2, 1], FIG2 = [3, 1, 2, 0];
+    function arpTick() {
       if (LAYERS >= 3) {
-        const n = PHRASE[mStep % PHRASE.length];
-        if (n !== null && Math.random() > 0.08) box(note(n, 392), 0.45 + Math.random() * 0.2);
+        const ch = CHORDS[Math.floor(aStep / 24) % CHORDS.length];
+        pluck(st(ch[FIG1[aStep % 6]]), 0.8);
+        if (LAYERS >= 4) pluck(st(ch[FIG2[aStep % 4]] + 12), 0.45);
       }
-      // shimmer: little high notes, more of them the faster the pace
-      if (LAYERS >= 4 && Math.random() < 0.35 + 0.5 * Math.min(1, tempo / 2)) shimmerNote(note(10 + Math.floor(Math.random() * 6), 392), 0.8);
-      mStep++;
-      mTimer = setTimeout(melodyTick, 520 / Math.max(0.6, Math.min(1.8, 0.7 + tempo * 0.25)));
+      aStep++;
+      arpT = setTimeout(arpTick, 330 / Math.max(0.6, Math.min(1.7, 0.7 + tempo * 0.25)));
     }
     function layers(n) {
       const was = LAYERS; LAYERS = n;
       if (n > 0) init();
-      if (n > 0 && was === 0) { clearTimeout(mTimer); mStep = 0; mTimer = setTimeout(melodyTick, 400); }
-      if (n === 0) clearTimeout(mTimer);
+      if (n > 0 && was === 0) { startLoops(); clearTimeout(arpT); aStep = 0; arpT = setTimeout(arpTick, 800); }
+      if (n === 0) { stopLoops(); clearTimeout(arpT); }
     }
     function melody(on) { /* replaced by layers() */ }
     return {
@@ -628,7 +697,7 @@
         if (!ctx || !drone) return;
         level += (motion - level) * 0.03;
         const t = ctx.currentTime;
-        drone.g.gain.setTargetAtTime(muted || LAYERS < 1 ? 0 : 0.06, t, 1.2);   // the pad: first layer of the building music
+        drone.g.gain.setTargetAtTime(muted || LAYERS < 1 ? 0 : 0.035, t, 1.2);   // the pad: first layer of the building music
         drone.filter.frequency.setTargetAtTime(380 + Math.min(1600, level * 900), t, 0.5);
       },
       toggle() {
@@ -660,6 +729,7 @@ uniform float bre;     // breath openness: 0 = fully out, 1 = fully in
 uniform float dive;    // breathing show: 0 = calm, 1 = the kaleidoscope keeps birthing itself and falls inward
 uniform float split;   // 0 = one shape in the middle, 1 = parted to the two sides of the page
 uniform float stretch, sizeMix, motion, twist, warp;
+uniform float nz;     // the shape's size correction — the ball ignores it, so it never jumps
 uniform float circ;   // 1 = plain glowing circle (start of the guided steps), 0 = full kaleidoscope
 uniform vec3 glow;    // colour of the halo around the ball
 out vec4 O;
@@ -769,7 +839,7 @@ void main(){
   }
   f *= 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
   if(circ > 0.001){                          // a single round glow in the middle, blended in/out
-    float rr = length(uv);
+    float rr = length(uv) / max(nz, 0.01);
     f = mix(f, 0.33*0.055/(rr*rr + 0.002), circ);
   }
   // colour transitions widen with softness so the inner edges smear too
@@ -802,7 +872,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 96, NORM = { f: 1, target: 1, frame: 0, ref: 0.42 };
@@ -814,20 +884,26 @@ void main(){
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mTex, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const mPix = new Uint8Array(MS * MS * 4);
-  function measureShape() {
+  function measureShape(asBall) {
     // uniforms for the main frame are already set; override the view for a centred, zoomed-out render
     gl.bindFramebuffer(gl.FRAMEBUFFER, mFbo); gl.viewport(0, 0, MS, MS);
-    gl.uniform2f(U.R, MS, MS); gl.uniform2f(U.off, 0, 0); gl.uniform1f(U.zoom, 2.0); gl.uniform1f(U.mStr, 0); gl.uniform1f(U.split, 0); gl.uniform1f(U.dive, 0);
+    gl.uniform2f(U.R, MS, MS); gl.uniform2f(U.off, 0, 0); gl.uniform1f(U.zoom, 4.0); gl.uniform1f(U.mStr, 0); gl.uniform1f(U.split, 0); gl.uniform1f(U.dive, 0);
+    gl.uniform1f(U.circ, asBall ? 1 : 0); gl.uniform1f(U.nz, 1);          // measure the pure ball, or the pure kaleidoscope
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.readPixels(0, 0, MS, MS, gl.RGBA, gl.UNSIGNED_BYTE, mPix);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    let r = 0; const c = MS / 2;
+    // the whole visible footprint, glow included: the radius that holds 97% of everything you can see
+    const c = MS / 2, rs = [];
     for (let y = 0; y < MS; y += 1) for (let x = 0; x < MS; x += 1) {
-      if (mPix[(y * MS + x) * 4 + 3] > 150) { const d = (x - c) * (x - c) + (y - c) * (y - c); if (d > r) r = d; }
+      if (mPix[(y * MS + x) * 4 + 3] > 50) rs.push((x - c) * (x - c) + (y - c) * (y - c));
     }
-    r = Math.sqrt(r) / MS * 2;                    // radius in shape units (zoom 2 → view spans ±1)
-    if (r > 0.02) NORM.target = Math.max(0.4, Math.min(2.6, r / NORM.ref));
+    if (!rs.length) return;
+    rs.sort((p, q) => p - q);
+    let r = Math.sqrt(rs[Math.floor(rs.length * 0.97)]) / MS * 4;      // in shape units (zoom 4 → view spans ±2)
+    gl.uniform1f(U.circ, CIRC.v);
+    if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
+    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, r / NORM.ref));
   }
   const hex = h => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
@@ -1004,7 +1080,7 @@ void main(){
     if (Math.abs(CIRC.t - CIRC.v) < 0.004) CIRC.v = CIRC.t;   // settle exactly (no leftover traces of the old shape)
     gl.uniform1f(U.circ, CIRC.v);
     // the shape parts to the sides while the breathing instructions are up, and comes back for the practice
-    SPLIT.v += ((document.body.classList.contains("card") ? 1 : 0) - SPLIT.v) * (1 - Math.pow(0.12, dt));
+    SPLIT.v += (0 - SPLIT.v) * (1 - Math.pow(0.12, dt));
     gl.uniform1f(U.split, SPLIT.v);
     // the breathing show swells in over the first breaths and settles when the practice ends
     DIVE.v += ((breath.phase === "run" && !(breath.cur && breath.cur.end) ? Math.min(1, 0.45 + 0.08 * Math.max(0, breath.step)) : 0) - DIVE.v) * (1 - Math.pow(0.25, dt));
@@ -1030,21 +1106,55 @@ void main(){
     gl.uniform2f(U.M, (mouse.x - flt.x) * flt.zoom, (mouse.y - flt.y) * flt.zoom);
     gl.uniform1f(U.mStr, S.mouseForce * (mouse.str + mouse.pulse * 0.6));
     gl.uniform1f(U.mRad, 0.1 + mouse.pulse * 0.02);
-    gl.uniform2f(U.off, flt.x, flt.y);
+    // body question: glide to the chosen height and breathe in that area's rhythm (back to centre otherwise)
+    {
+      const onBody = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "body" && BODY.zone >= 0;
+      if (!onBody) BODY.ty = 0;
+      BODY.y += (BODY.ty - BODY.y) * (1 - Math.pow(0.08, dt));
+      let kt = 1;
+      if (onBody) {
+        const R = RHYTHMS[ZONES[BODY.zone]], cyc = R.inn + R.out, p = ((now - BODY.t0) / 1000) % cyc;
+        const e = p < R.inn ? 0.5 - 0.5 * Math.cos(Math.PI * p / R.inn) : 0.5 + 0.5 * Math.cos(Math.PI * (p - R.inn) / R.out);
+        kt = 1 + 0.2 * e;
+      }
+      BODY.k += (kt - BODY.k) * (1 - Math.pow(0.05, dt));
+      const m = Math.min(innerWidth, innerHeight), L = $("bodyLabel");
+      // the area name glides to the height of that area (head at the top … whole body at the bottom)
+      const ly = BODY.zone >= 0 ? innerHeight * (0.14 + 0.6 * BODY.zone / (ZONES.length - 1)) : innerHeight / 2;
+      BODY.ly = BODY.ly == null ? ly : BODY.ly + (ly - BODY.ly) * (1 - Math.pow(0.04, dt));
+      const u = Math.min(1, innerWidth * 0.0006614);   // the area name sits at the right margin, at the shape's height
+      // every area name is centred on the same vertical axis at the right (the centre of the widest name's column)
+      if (!BODY.colW) { const t = L.textContent; BODY.colW = Math.max(...ZONES.map(z => { L.textContent = z; return L.offsetWidth; })); L.textContent = t; }
+      const cx = innerWidth - 120 * u - BODY.colW / 2;
+      L.style.transform = `translate(${(cx - L.offsetWidth / 2).toFixed(1)}px, ${BODY.ly.toFixed(1)}px)`;
+    }
+    gl.uniform2f(U.off, flt.x, flt.y + BODY.y);
     // every shape is shown at the same overall size: a small off-screen pass measures how far the current
     // form reaches, and the zoom compensates — only the size question (S.scale) really changes the size
-    if (document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur().key === "shape" && ++NORM.frame % 15 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed, SEED.k > 0].join())) {
+    if (document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur().key === "shape" && (() => {
+          // the shape glides to its new form over ~1s, so measure once it has settled (and once more to be sure)
+          if (++NORM.frame % 4 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed].join()))
+            NORM.due = [now + 350, now + 1100, now + 1900];
+          if (NORM.needRef) return true;
+          if (NORM.frame % 12 === 0) return true;          // and keep checking, so it can never drift bigger
+          if (NORM.due && NORM.due.length && now >= NORM.due[0]) { NORM.due.shift(); return true; }
+          return false;
+        })()) {
+      // the kaleidoscope is always shown at exactly the size of the ball it grew from —
+      // the size only really changes on the size question
+      if (NORM.needRef) { measureShape(true); NORM.needRef = false; }
       measureShape();
+      if (NORM.first) { NORM.f = NORM.target; NORM.first = false; }   // no growing as the shape first appears
       // put the main view back
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(U.R, canvas.width, canvas.height);
-      gl.uniform2f(U.off, flt.x, flt.y);
+      gl.uniform2f(U.off, flt.x, flt.y + BODY.y);
       gl.uniform1f(U.mStr, S.mouseForce * (mouse.str + mouse.pulse * 0.6));
       gl.uniform1f(U.split, SPLIT.v); gl.uniform1f(U.dive, DIVE.v);
     }
-    NORM.f += (NORM.target - NORM.f) * (1 - Math.pow(0.08, dt));
-    HZ.v += (($("hello").classList.contains("on") ? 1.9 : 1) - HZ.v) * (1 - Math.pow(0.15, dt));   // room for the welcome note
-    gl.uniform1f(U.zoom, flt.zoom * NORM.f * HZ.v);
+    NORM.f += (NORM.target - NORM.f) * (1 - Math.pow(0.01, dt));
+    HZ.v += (1 - HZ.v) * (1 - Math.pow(0.15, dt));   // room for the welcome note
+    gl.uniform1f(U.zoom, flt.zoom * NORM.f * HZ.v / BODY.k); gl.uniform1f(U.nz, NORM.f);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const pc = smooth.c.paper;
@@ -1203,6 +1313,26 @@ void main(){
     $("shotImg").src = url; $("shotDl").href = url;
     $("shot").classList.add("show");
   }
+  // capture: the whole frame as you see it (background + shape, no text or buttons), saved straight away
+  async function captureShape() {
+    const W = canvas.width, H = canvas.height;
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const oc = out.getContext("2d");
+    oc.fillStyle = getComputedStyle(document.documentElement).backgroundColor || S.paper;
+    oc.fillRect(0, 0, W, H); oc.drawImage(canvas, 0, 0);
+    const f = $("capFlash"); f.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove("on")));
+    Sound.bell(Sound.note(7), 0.3, 3);
+    const blob = await new Promise(r => out.toBlob(r, "image/jpeg", 0.95));
+    if (!blob) return;
+    const name = "my-kaleidoscope.jpg";
+    if (window.claude && window.claude.use) {          // inside Claude: save through the platform
+      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch (e) { return; }
+    }
+    const url = URL.createObjectURL(blob);              // anywhere else (e.g. GitHub Pages): a plain download
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  $("capBtn").addEventListener("click", e => { e.stopPropagation(); captureShape(); });
   async function fullscreen() {
     try {
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
@@ -1249,13 +1379,26 @@ void main(){
 
   // ---------- step 3: intro card after choosing a body area ----------
   let chosenPart = null;
+  const CARD = { tm: [] };
   function openCard(part) {
     chosenPart = part;
+    const p = document.querySelector("#step3 .p1"), g = p.querySelector(".glass"), rd = $("ready");
+    CARD.tm.forEach(clearTimeout); CARD.tm = [];
+    p.classList.remove("show"); rd.classList.remove("show");
+    const say = (fill) => { g.textContent = ""; fill(g); p.classList.add("show"); };
+    // 1 · "This is your feeling" — 2 · the chosen body area woven into the invitation — then "I'm ready"
+    CARD.tm.push(setTimeout(() => say(el => el.append("This is your feeling")), 1300));
+    CARD.tm.push(setTimeout(() => p.classList.remove("show"), 5000));
+    CARD.tm.push(setTimeout(() => say(el => el.append("You gave it a color, a shape, a size and a pace.", document.createElement("br"),
+      `Now let’s breathe into your ${(part || "whole body").toLowerCase()}, and watch it change with you.`)), 6200));
+    CARD.tm.push(setTimeout(() => rd.classList.add("show"), 8200));
     document.body.classList.add("card");
     $("step3").setAttribute("aria-hidden", "false");
     // (silent until the practice starts)
   }
   function closeCard() {
+    CARD.tm.forEach(clearTimeout); CARD.tm = [];
+    document.querySelector("#step3 .p1").classList.remove("show"); $("ready").classList.remove("show");
     document.body.classList.remove("card");
     $("step3").setAttribute("aria-hidden", "true");
   }
@@ -1283,7 +1426,7 @@ void main(){
     IN.count = R.inn; IN.dur = R.inn * 1000;
     OUT.count = R.out; OUT.dur = R.out * 1000;
     const first = Math.floor(R.reps / 2), rest = R.reps - first;   // a pause message halfway
-    MSG.label = `Let’s repeat for ${rest} more ${rest === 1 ? "time" : "times"}`;
+    MSG.label = `You’re doing well. Let’s breathe together ${rest} more ${rest === 1 ? "time" : "times"}`;
     PROGRAM.length = 0;
     for (let i = 0; i < first; i++) PROGRAM.push(IN, OUT);
     PROGRAM.push(MSG);
@@ -1297,13 +1440,12 @@ void main(){
   const breath = { phase: "none", step: -1, cur: null, t0: 0, from: 1, k: 1, n: 0 };
   function setBreathText(label, n) {
     const el = $("step4");
-    el.innerHTML = label ? label + (n ? ' <span id="count">' + n + "</span>" : "") : "";
+    el.innerHTML = label ? '<span class="glass">' + label + (n ? ' <span id="count">' + n + "</span>" : "") + "</span>" : "";
   }
   function nextBreath(now) {
     breath.step++;
     const st = PROGRAM[breath.step];
     if (!st) { breath.phase = "done"; showEndCard(); return; }
-    if (st.end) Sound.chord(0, 5, 0.12, 0.5);   // the burst into light
     if (st.end) Sound.layers(0);                // the music falls away into the white
     breath.cur = st; breath.t0 = now; breath.from = breath.k; breath.n = st.count;
     // which of the nine breaths are we on (each inhale starts a new one)
@@ -1314,7 +1456,6 @@ void main(){
     el.style.transition = "opacity .15s ease"; el.style.opacity = 0;
     setTimeout(() => { setBreathText(st.label, st.count); el.style.opacity = st.end ? 0 : 1; }, 150);
     if (st.dir) Sound.bell(Sound.note(st.dir > 0 ? 0 : 5), 0.3, st.dir > 0 ? 4 : 6);
-    else if (!st.end) Sound.chord(1, 3, 0.3, 0.35);
   }
   // nine dots = nine breaths; the one you're on glows, and flares on every count
   function markDots(now, upto) {
@@ -1329,8 +1470,8 @@ void main(){
   }
   function startInhale() {
     buildProgram(chosenPart);
-    // during the practice the breathing bells are the only melody: the music keeps just its pad and bass
-    Sound.layers(2);
+    // during the practice the only sound is the soft bell on each count
+    Sound.layers(0);
     markDots(0, 0);
     document.body.classList.remove("card");
     document.body.classList.add("inhale");
@@ -1357,7 +1498,7 @@ void main(){
   $("again").addEventListener("click", () => {
     hideEndCard(); fadeWhite();
     breath.phase = "none"; breath.k = 1;
-    Sound.layers(2);
+    Sound.layers(0);
     setBreathText(IN.label, IN.count);
     markDots(0, 0);
     $("step4").style.opacity = "";
@@ -1473,7 +1614,15 @@ void main(){
       key: "speed", q: "q3", qx: 74, qy: 634, right: true, enter: "words",
       rx: 520, ry: 120, rot: -12, cx: 0, cy: 40, a0: -23, a1: 203,
     },
+    { // 4 · "Where does it sit in your body ?" — the height of the hand is the height in the body
+      key: "body", q: "q4", qx: 74, qy: 634, enter: "blur",
+      rx: 520, ry: 120, rot: 0, cx: 0, cy: 40, a0: -23, a1: 203,
+    },
   ];
+  // top of the page → bottom of the page = head → whole body
+  const ZONES = ["Head & Forehead", "Throat & Neck", "Shoulders, Back & Muscles", "Chest & Heart", "Stomach & Abdomen", "Whole Body"];
+  const BODY = { y: 0, ty: 0, k: 1, zone: -1, t0: 0 };
+  window.addEventListener("resize", () => { BODY.colW = 0; });
   const G = { step: 0, anim: 0, ready: false, drawn: 0, fade: 1, pts: [], t: 0.64, minS: 0.15, maxS: 1.8 };
   const shownScale = () => 1 / Math.max(0.01, flt.zoom);
   const cur = () => STEPS[G.step];
@@ -1492,12 +1641,13 @@ void main(){
     const n = Math.round(p * (pts.length - 1)) + 1;
     return n < 2 ? "" : "M" + pts.slice(0, n).map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
   };
+  const TEXT_LINE = 0.875;   // every bottom text starts on this line: y 793 of the 982px frame (Figma 122:75), on any screen
   function placeQuestion() {
     // frame 111:208: questions sit centred near the bottom of the page (y 889 on the 982px frame)
     const u = Math.min(1, innerWidth * 0.0006614);
     document.querySelectorAll(".gq").forEach(q => {
       q.style.left = ((innerWidth - q.offsetWidth) / 2) + "px";
-      q.style.top = (innerHeight - (982 - 889) * u) + "px";
+      q.style.top = (innerHeight * TEXT_LINE) + "px";        // the same line as every other bottom text
     });
   }
   // the dot is the readout of this step's value, riding the orbit (step 1: the shape's actual size)
@@ -1526,13 +1676,14 @@ void main(){
   // question out while the next one rises in; the shape's values glide on their own, and the new
   // question's hover works straight away, so nothing ever waits on an animation.
   function resetGuide() {
+    $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     clearTimeout(G.tm); G.ready = false; G.step = 0; G.drawn = 0; G.fade = 1;
     $("arcR").setAttribute("d", ""); $("knob").classList.remove("on"); $("doneTip").classList.remove("on"); $("stepBack").classList.remove("on");
     document.querySelectorAll(".gq").forEach(q => q.classList.remove("on"));
   }
   function stepEffects() {
     const st = cur();
-    if (st.key === "shape") { CIRC.t = 0; CIRC.rate = 0.45; }          // the kaleidoscope grows out of the ball
+    if (st.key === "shape") { CIRC.t = 0; CIRC.rate = 0.45; if (NORM.target === 1) { NORM.needRef = true; NORM.first = true; NORM.sig = ""; } }          // the kaleidoscope grows out of the ball
     if (st.key === "color") {
       if (!G.bgPicked) { newBackdrop(); G.bgPicked = true; }          // keep the backdrop you made if you come back
     }
@@ -1541,6 +1692,7 @@ void main(){
   }
   function goTo(i) {
     $(cur().q).classList.remove("on");
+    $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     hideHello();
     G.moved = 0;
     G.step = i; G.t = 0.5;
@@ -1563,8 +1715,10 @@ void main(){
   const navOK = () => { const n = performance.now(); if (n - lastNav < 450) return false; lastNav = n; return true; };
   function nextStep() {
     if (!G.ready || !navOK()) return;
-    if (G.step >= STEPS.length - 1) {          // after the last question: where does it sit in the body → breathing
-      $(cur().q).classList.remove("on"); Sound.layers(4); goBreathe(); return;
+    if (G.step >= STEPS.length - 1) {          // the body question answered → the breathing intro, in that area's rhythm
+      if (BODY.zone < 0) return;
+      $(cur().q).classList.remove("on"); $("bodyLabel").classList.remove("on"); $("doneTip").classList.remove("on");
+      Sound.layers(4); document.body.classList.add("breathe"); openCard(ZONES[BODY.zone]); return;
     }
     goTo(G.step + 1);
   }
@@ -1588,7 +1742,7 @@ void main(){
     const B = document.body.classList;
     if (B.contains("done")) { hideEndCard(); stopBreathing(); B.remove("inhale"); return; }
     if (B.contains("inhale")) { stopBreathing(); B.remove("inhale"); openCard(chosenPart); return; }
-    if (B.contains("card")) { closeCard(); return; }
+    if (B.contains("card")) { closeCard(); backToTool(); $("doneTip").classList.add("on"); if (cur().key === "body") $("bodyLabel").classList.add("on"); return; }
     if (B.contains("breathe")) { backToTool(); return; }
     if (G.step > 0) prevStep(); else { leaveToHome(); }
   });
@@ -1610,23 +1764,44 @@ void main(){
     };
     HELLO.tm = setTimeout(step, speed);
   }
+  const HELLO_FRAMES = [
+    ["Hello", 3800],
+    ["What if your feeling had a color? A shape? A size?", 5500],
+    ["Close your eyes for a moment and imagine it.\nThere are no rules here, just you, and whatever you feel right now.", 8500],
+    ["Let’s give it a form, together.", 5000],
+  ];
   function showHello() {
     if (HELLO.shown) return;           // once per visit to the steps
     HELLO.shown = true; HELLO.typing = true;
-    const t = document.querySelector(".hello-t"), p = document.querySelector(".hello-p");
-    $("hello").classList.add("on"); p.classList.remove("done"); t.classList.add("typing");
-    typeInto(t, t.dataset.full, 110, () => {
-      t.classList.remove("typing");
-      typeInto(p, p.dataset.full, 38, () => { p.classList.add("done"); HELLO.tm = setTimeout(() => { hideHello(); setTimeout(startQuestions, 1700); }, 4000); });   // stays 4s, fades, then the questions begin   // fades away 8s after it is written
-    });
+    const f = document.querySelector(".hello-f");
+    document.body.classList.add("welcoming");          // the words sit right on the ball
+    $("hello").classList.add("on");
+    let i = 0;
+    const next = () => {
+      if (!HELLO.typing) return;
+      if (i >= HELLO_FRAMES.length) { hideHello(); setTimeout(startQuestions, 1700); return; }
+      const [txt, dur] = HELLO_FRAMES[i++];
+      f.innerHTML = ""; const g = document.createElement("span"); g.className = "glass"; g.textContent = txt; f.appendChild(g);
+      f.classList.add("show");                       // the whole sentence fades in at once
+      HELLO.tm = setTimeout(() => { f.classList.remove("show"); HELLO.tm = setTimeout(next, 1200); }, dur);
+    };
+    HELLO.tm = setTimeout(next, 600);
   }
+  $("skipBtn").addEventListener("click", e => {
+    e.stopPropagation();
+    if (!document.body.classList.contains("welcoming")) return;
+    hideHello(); setTimeout(startQuestions, 900);
+  });
   function hideHello() {
     HELLO.typing = false; clearTimeout(HELLO.tm);
     $("hello").classList.remove("on");
+    const f = document.querySelector(".hello-f"); if (f) f.classList.remove("show");
+    document.body.classList.remove("welcoming");       // your ball fades back in
   }
   // a click anywhere on the screen moves on to the next question
   window.addEventListener("click", e => {
     if (!document.body.classList.contains("guided") || document.body.classList.contains("breathe")) return;
+    if (e.target.closest("#shot") || $("shot").classList.contains("show")) return;   // looking at the capture
     if (G.ready && !e.target.closest("button")) nextStep();
   });
   // small "Click when you're done" tip that follows the pointer while a question is waiting
@@ -1658,29 +1833,32 @@ void main(){
     const lerp = (x, y, k) => x + (y - x) * k, sm = k => k * k * (3 - 2 * k);
     const at = (arr) => { const i = Math.min(3, Math.floor(fam)); return lerp(arr[i], arr[i + 1], sm(fam - i)); };
     // hue offsets of middle / edge for: mono, analogous, split-comp, triadic, complementary
-    const off2 = at([8, 34, 150, 120, 180]), off3 = at([-8, -30, 210, 240, 180 + 25 * w]);
-    // no very pale colours: lightness stays well below white, saturation stays rich
-    // close to the ball = muted, dusty colours · far from it = bright, vivid ones
-    const sat = 22 + 74 * sm(t) + 4 * w2;
-    // always a clear contrast: a deep core, a mid tone and a light edge (but never washed-out white)
-    const flip = false;
-    const dark = 26 + 14 * t, mid = 48 + 4 * t, light = 70 - 2 * t;
-    const lc = flip ? light : dark, le = flip ? dark : light;
-    set("c1", hsl2hex(h, sat, lc));                                        // core
-    set("c2", hsl2hex(h + off2, Math.max(18, sat - 8 * w), mid));          // middle
-    set("c3", hsl2hex(h + off3, Math.max(18, sat - 6), le));               // edge
-    set("glow", hsl2hex(h + off2 * 0.5, 85, 70 - 8 * t));                  // halo leans between the two
-    // background follows along, by this visit's random palette relation (complement, analogous…)
+    const off2 = at([32, 60, 150, 120, 180]), off3 = at([-36, -75, 210, 240, 180 + 25 * w]);   // always more than one hue
+    // a huge range: every point on the page is its own palette. Hue comes from the direction, and the two
+    // companion hues, every saturation (dusty → vivid) and which colour sits where all wander with the position
+    // and with this visit's own random seed — while each palette still keeps an exact balance:
+    // one deep, one middle and one light colour.
+    const sd = BG.seed, TAU = Math.PI * 2;
+    const o2 = 150 * Math.sin(a * 2 + sd) + 70 * Math.sin(t * 6.3 + sd * 1.7);
+    const o3 = -140 * Math.sin(a * 3 + t * 4.1 + sd * 2.3) + 60 * Math.cos(t * 9.7 - sd);
+    const sv = (p) => 40 + 56 * (0.5 + 0.5 * Math.sin(p));                 // 40 (dusty) … 96 (vivid)
+    const sats = [sv(a * 4 + t * 7 + sd), sv(a * 5 - t * 6 + sd * 2), sv(a * 3 + t * 11 + sd * 3)];
+    const Ls = [26 + 10 * (0.5 + 0.5 * Math.sin(a * 7 + sd)), 50 + 10 * (0.5 + 0.5 * Math.sin(t * 8 + sd)), 72 + 12 * (0.5 + 0.5 * Math.cos(a * 6 + t * 5))];
+    const PERM = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0]];
+    const pm = PERM[Math.floor(((a / TAU + 1) * 6 + t * 4 + sd * 3) % 6 + 6) % 6];
+    set("c1", hsl2hex(h, sats[0], Ls[pm[0]]));                            // core
+    set("c2", hsl2hex(h + o2, sats[1], Ls[pm[1]]));                       // middle
+    set("c3", hsl2hex(h + o3, sats[2], Ls[pm[2]]));                       // edge
+    set("glow", hsl2hex(h + o2 * 0.5, 75, 72));                           // halo leans between the two
+    // a calm, light page tinted by a colour relation of this visit — the palette carries the contrast
     const P = BG;
-    set("paper", hsl2hex(h + P.off + 20 * w, P.sat * (0.25 + 0.75 * t), 95 + (P.light - 95) * t));
+    set("paper", hsl2hex(h + P.off + 20 * w, 18 + P.sat * 0.5, 91 - 5 * t));
   }
   // a random palette relation for the background, picked fresh each time the colour question starts
-  let BG = { off: 180, sat: 40, light: 90 };
+  let BG = { off: 180, sat: 40, light: 90, seed: Math.random() * 100 };
   function newBackdrop() {
     const rels = [180, 150, 210, 30, -30, 120, -120, 0];
-    const dark = Math.random() < 0.3;
-    BG = { off: rels[Math.floor(Math.random() * rels.length)] + (Math.random() * 20 - 10),
-           sat: 25 + Math.random() * 45, light: dark ? 8 + Math.random() * 8 : 84 + Math.random() * 8 };
+    BG = { off: rels[Math.floor(Math.random() * rels.length)] + (Math.random() * 20 - 10), sat: 25 + Math.random() * 45, seed: Math.random() * 100 };
   }
 
   // hover anywhere on the page → this step's value
@@ -1706,6 +1884,17 @@ void main(){
       const d = Math.hypot(ev.clientX - innerWidth / 2, ev.clientY - innerHeight / 2);
       t = Math.max(0, Math.min(1, (d - m * 0.06) / (m * 0.5)));
       setVal("scale", +(G.minS + t * (G.maxS - G.minS)).toFixed(3));
+    } else if (cur().key === "body") {
+      // the height of your hand is the height in the body: the shape travels there and starts to breathe
+      // in that area's own rhythm, so you can feel the difference before you choose
+      const v = Math.max(0, Math.min(0.999, ev.clientY / innerHeight));
+      const z = Math.floor(v * ZONES.length);
+      t = z / (ZONES.length - 1);
+      if (z !== BODY.zone) {
+        BODY.zone = z; BODY.t0 = performance.now();
+        BODY.ty = 0;   // the shape stays in the middle — only the name of the area travels
+        const L = $("bodyLabel"); L.textContent = ZONES[z]; L.classList.add("on");
+      }
     } else if (cur().key === "speed") {
       // tempo: the shape takes on the pace of your hand — move fast and it moves fast, glide and it slows.
       // When you stop, it keeps the last pace.
