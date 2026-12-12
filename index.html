@@ -1859,45 +1859,39 @@ void main(){
       paper: hsl2hex(h, R[7] * grey, R[6]),
     });
   }
-  // every few pixels of movement is a new palette: the page is a fixed field of thousands of colours.
-  // The direction still picks the heavy hue family and the distance its depth, but each small cell of the page
-  // shifts the hue, depth and saturation its own fixed way — and about one cell in five is a light, pale palette.
-  const CELL = 1;    // px — every single pixel is its own palette
-  const LIGHT = [   // pale but still quiet: bone, ash, dried rose, pale sage, fog, old paper
-    [0, 30, 78], [350, 28, 74], [30, 25, 80], [45, 22, 76], [90, 15, 72], [150, 14, 74], [200, 18, 76], [260, 14, 74], [20, 35, 70],
-  ];
+  // every 4px of movement is a new palette: the page is a fixed field of thousands of colours.
+  // Every palette is built from colours that belong together (same family, neighbours, or a true opposite)
+  // and always has a clear light / dark contrast: a deep core, a middle tone and a much lighter accent.
+  // Mix: ~60% heavy & dark, ~20% pale & quiet, ~20% vivid. The page colour only changes between the big
+  // zones (direction × distance), so it doesn't flicker while you move.
+  const CELL = 4;   // px
+  const HARMONY = [[30, -30], [180, 160], [150, 210], [25, 180], [-35, 145], [40, 0]];
   function paintFeeling(h, t, a, px, py) {
     const set = (k, v) => { setVal(k, v); const el = $(k); if (el) el.value = v; };
     const k = Math.floor((((h % 360) + 360) % 360) / (360 / SECT)) % SECT;
     const r = Math.min(RINGS - 1, Math.floor(t * RINGS));
     const cx = Math.floor((px || 0) / CELL), cy = Math.floor((py || 0) / CELL), c = cx * 7919 + cy * 104729;
-    const n1 = hsh(c), n2 = hsh(c + 11), n3 = hsh(c + 23), n4 = hsh(c + 37), n5 = hsh(c + 51);
-    const grey = GREY[k] ? 0.25 : 1, R = RING[r];
-    const hb = HUES[k] + (n1 - 0.5) * 50;                               // the hue wanders ±25° from its family
-    const [o2, o3] = OFFS[Math.floor(n2 * OFFS.length)];
-    const hu = (o) => o === "red" ? 356 + (n3 - 0.5) * 12 : hb + o;
-    const sj = 0.7 + 0.6 * n4, lj = (n5 - 0.5) * 10;
-    let c1 = hsl2hex(hb, R[3] * grey * sj, Math.max(2, R[0] + lj * 0.4));
-    let c2 = hsl2hex(hu(o2), Math.min(90, R[4] * grey * sj), R[1] + lj);
-    let c3 = hsl2hex(hu(o3), Math.min(90, R[5] * grey * sj), Math.max(3, R[2] - lj));
-    let paper = hsl2hex(hb, R[7] * grey, R[6]);
-    const kind = hsh(c + 77);
-    if (kind > 0.8) {                                                     // a colourful cell: vivid, clashing, alive
-      const vh = n1 * 360, sp = [120, 150, 180, 90, 60][Math.floor(n2 * 5)];
-      c1 = hsl2hex(vh, 85 + 15 * n3, 30 + 20 * n4);
-      c2 = hsl2hex(vh + sp, 90 + 10 * n5, 45 + 15 * n3);
-      c3 = hsl2hex(vh - sp * 0.6, 85 + 15 * n4, 55 + 15 * n5);
-      paper = hsl2hex(vh + 180, 25, n2 < 0.6 ? 8 : 88);
-    } else if (kind < 0.2) {                                              // a light cell
-      const L = LIGHT[Math.floor(hsh(c + 91) * LIGHT.length)];
-      const lh = L[0] + (n1 - 0.5) * 30;
-      const deep = hsh(c + 99) < 0.5;                                     // light alone, or light around a dark core
-      c1 = deep ? hsl2hex(hb, 30 * grey, 10 + n3 * 8) : hsl2hex(lh, L[1], L[2] - 18);
-      c2 = hsl2hex(lh, L[1] * sj, L[2] - 6 + lj * 0.5);
-      c3 = hsl2hex(lh + (n4 - 0.5) * 40, L[1] * 0.8, L[2] + 6);
+    const n1 = hsh(c), n2 = hsh(c + 11), n3 = hsh(c + 23), n4 = hsh(c + 37), n5 = hsh(c + 51), kind = hsh(c + 77);
+    const grey = GREY[k] ? 0.3 : 1, R = RING[r];
+    const [o2, o3] = HARMONY[Math.floor(n2 * HARMONY.length)];
+    let hb, s1, s2, s3, L1, L2, L3;
+    if (kind > 0.8) {                       // vivid
+      hb = n1 * 360; s1 = 80; s2 = 90; s3 = 85;
+      L1 = 18 + 8 * n3; L2 = 42 + 8 * n4; L3 = 68 + 10 * n5;
+    } else if (kind < 0.2) {                // pale & quiet, around a deep core
+      hb = HUES[k] + (n1 - 0.5) * 60; s1 = 30 * grey; s2 = 30 * grey; s3 = 25 * grey;
+      L1 = 12 + 8 * n3; L2 = 58 + 8 * n4; L3 = 80 + 8 * n5;
+    } else {                                // heavy & dark, but with a lit accent
+      hb = HUES[k] + (n1 - 0.5) * 40;
+      const depth = r / (RINGS - 1);        // further out = a little lighter overall
+      s1 = (35 + 25 * n3) * grey; s2 = (55 + 25 * n4) * grey; s3 = (50 + 30 * n5) * grey;
+      L1 = 5 + 8 * depth + 4 * n3; L2 = 24 + 12 * depth + 6 * n4; L3 = 46 + 16 * depth + 8 * n5;
     }
-    set("c1", c1); set("c2", c2); set("c3", c3);
-    set("glow", hsl2hex(hu(o2), 45 * grey, 24)); set("paper", paper);
+    set("c1", hsl2hex(hb, s1, L1));
+    set("c2", hsl2hex(hb + o2, s2, L2));
+    set("c3", hsl2hex(hb + o3, s3, L3));
+    set("glow", hsl2hex(hb + o2, 50 * grey, 30));
+    set("paper", hsl2hex(HUES[k], R[7] * grey, R[6]));
   }
   let BG = { off: 180, sat: 40, light: 90, seed: 0 };
   function newBackdrop() { /* the palettes are fixed now — nothing random */ }
