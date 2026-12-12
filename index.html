@@ -1859,12 +1859,38 @@ void main(){
       paper: hsl2hex(h, R[7] * grey, R[6]),
     });
   }
-  function paintFeeling(h, t, a) {
+  // every few pixels of movement is a new palette: the page is a fixed field of thousands of colours.
+  // The direction still picks the heavy hue family and the distance its depth, but each small cell of the page
+  // shifts the hue, depth and saturation its own fixed way — and about one cell in five is a light, pale palette.
+  const CELL = 22;   // px
+  const LIGHT = [   // pale but still quiet: bone, ash, dried rose, pale sage, fog, old paper
+    [0, 30, 78], [350, 28, 74], [30, 25, 80], [45, 22, 76], [90, 15, 72], [150, 14, 74], [200, 18, 76], [260, 14, 74], [20, 35, 70],
+  ];
+  function paintFeeling(h, t, a, px, py) {
     const set = (k, v) => { setVal(k, v); const el = $(k); if (el) el.value = v; };
     const k = Math.floor((((h % 360) + 360) % 360) / (360 / SECT)) % SECT;
     const r = Math.min(RINGS - 1, Math.floor(t * RINGS));
-    const P = PALETTES[r * SECT + k];
-    set("c1", P.c1); set("c2", P.c2); set("c3", P.c3); set("glow", P.glow); set("paper", P.paper);
+    const cx = Math.floor((px || 0) / CELL), cy = Math.floor((py || 0) / CELL), c = cx * 7919 + cy * 104729;
+    const n1 = hsh(c), n2 = hsh(c + 11), n3 = hsh(c + 23), n4 = hsh(c + 37), n5 = hsh(c + 51);
+    const grey = GREY[k] ? 0.25 : 1, R = RING[r];
+    const hb = HUES[k] + (n1 - 0.5) * 50;                               // the hue wanders ±25° from its family
+    const [o2, o3] = OFFS[Math.floor(n2 * OFFS.length)];
+    const hu = (o) => o === "red" ? 356 + (n3 - 0.5) * 12 : hb + o;
+    const sj = 0.7 + 0.6 * n4, lj = (n5 - 0.5) * 10;
+    let c1 = hsl2hex(hb, R[3] * grey * sj, Math.max(2, R[0] + lj * 0.4));
+    let c2 = hsl2hex(hu(o2), Math.min(90, R[4] * grey * sj), R[1] + lj);
+    let c3 = hsl2hex(hu(o3), Math.min(90, R[5] * grey * sj), Math.max(3, R[2] - lj));
+    let paper = hsl2hex(hb, R[7] * grey, R[6]);
+    if (hsh(c + 77) < 0.2) {                                              // a light cell
+      const L = LIGHT[Math.floor(hsh(c + 91) * LIGHT.length)];
+      const lh = L[0] + (n1 - 0.5) * 30;
+      const deep = hsh(c + 99) < 0.5;                                     // light alone, or light around a dark core
+      c1 = deep ? hsl2hex(hb, 30 * grey, 10 + n3 * 8) : hsl2hex(lh, L[1], L[2] - 18);
+      c2 = hsl2hex(lh, L[1] * sj, L[2] - 6 + lj * 0.5);
+      c3 = hsl2hex(lh + (n4 - 0.5) * 40, L[1] * 0.8, L[2] + 6);
+    }
+    set("c1", c1); set("c2", c2); set("c3", c3);
+    set("glow", hsl2hex(hu(o2), 45 * grey, 24)); set("paper", paper);
   }
   let BG = { off: 180, sat: 40, light: 90, seed: 0 };
   function newBackdrop() { /* the palettes are fixed now — nothing random */ }
@@ -1886,7 +1912,7 @@ void main(){
       const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
       t = Math.max(0, Math.min(1, (Math.hypot(dx, dy) - m * 0.05) / (m * 0.45)));
       G.t = hue / 360;
-      paintFeeling(hue, t, Math.atan2(dy, dx));
+      paintFeeling(hue, t, Math.atan2(dy, dx), ev.clientX, ev.clientY);
     } else if (cur().key === "size") {
       // size: near the centre = small, far from it = big
       const d = Math.hypot(ev.clientX - innerWidth / 2, ev.clientY - innerHeight / 2);
