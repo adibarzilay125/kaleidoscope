@@ -1826,30 +1826,37 @@ void main(){
   // Many palettes from one gesture: the angle picks the main hue; the distance walks through harmony
   // families — soft monochrome near the ball, then analogous, split-complementary, triadic and full
   // complementary further out — while saturation and lightness breathe with the angle too.
-  // ---- a fixed library of 120 palettes — the same every visit ----
-  // 24 directions around the ball (hue) × 5 rings out from it. Rings 0–3 are dark palettes
-  // (deep & dusty → deep & vivid → jewel tones → dark with a bright accent); ring 4 is light.
-  // Every palette keeps a deep, a middle and a lighter colour so there is always contrast.
+  // ---- a fixed library of 120 palettes of heavy feelings — the same every visit ----
+  // Frustration, pain, grief, anger, numbness: blood, wine, rust, mud, bile, rot-green, slate, bruise, ash, black.
+  // No neon, no pastel, nothing cheerful. 24 directions around the ball pick the hue family,
+  // 5 rings out from it go from pitch-dark to ashen-pale (pale only as grey / bone, never bright).
   const SECT = 24, RINGS = 5;
   const hsh = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed, not random
+  //            blood wine  crimson rust burnt mud  bile  olive moss  rot   pine  bottle teal  petrol slate navy  ink   bruise plum  aubergine maroon grey  ash   soot
+  const HUES = [  2,  340,   352,   14,   22,  30,   48,   62,   78,   92,  130,  152,   172,  190,   205,  222,  235,  262,   285,  300,      325,   0,    30,   210];
+  const GREY = [  0,    0,     0,    0,    0,   0,    0,    0,    0,    0,    0,    0,     0,    0,     0,    0,    0,    0,     0,    0,        0,    1,     1,    1];
   // ring: [L core, L mid, L edge, sat core, sat mid, sat edge, page L, page sat]
   const RING = [
-    [5, 38, 48, 25, 100, 100, 6, 20],     // 0 · black + two strong colours, on a black page
-    [20, 34, 46, 95, 100, 100, 7, 30],    // 1 · deep, strong colours on a near-black page
-    [6, 42, 30, 30, 100, 100, 12, 35],    // 2 · strong colour framed in black, on a deep tinted page
-    [5, 40, 50, 20, 100, 95, 90, 20],     // 3 · black + strong colours on a light page
-    [74, 55, 30, 70, 85, 90, 88, 25],     // 4 · the light ones
+    [3, 22, 36, 20, 70, 75, 4, 10],      // 0 · black, with a wound of colour — black page
+    [8, 18, 30, 30, 55, 65, 7, 18],      // 1 · charcoal & deep colour — near-black page
+    [14, 26, 6, 60, 45, 25, 10, 22],     // 2 · deep colour edged in black — dark tinted page
+    [10, 30, 42, 30, 40, 55, 15, 15],    // 3 · bruised, heavy, smoky — dark smoke page
+    [8, 40, 64, 20, 22, 10, 58, 8],      // 4 · ash & bone: the palest it gets — grey page
   ];
-  const OFFS = [[0, 120], [0, 180], [180, 0], [120, 240], [150, 210], [30, 180], [0, 60]];
+  // companion colours stay close (a heavy, narrow palette) or pull toward blood red
+  const OFFS = [[18, -18], [30, -25], [-20, 40], [0, 25], ["red", 20], [15, "red"], [-30, 12]];
   const PALETTES = [];
   for (let r = 0; r < RINGS; r++) for (let k = 0; k < SECT; k++) {
-    const i = r * SECT + k, h = k * (360 / SECT) + (hsh(i) - 0.5) * 6;
+    const i = r * SECT + k, h = HUES[k] + (hsh(i) - 0.5) * 6, grey = GREY[k] ? 0.25 : 1;
     const [o2, o3] = OFFS[Math.floor(hsh(i + 500) * OFFS.length)];
+    const hu = (o) => o === "red" ? 356 : h + o;
     const R = RING[r], j = (hsh(i + 900) - 0.5) * 4;
     PALETTES.push({
-      c1: hsl2hex(h, R[3], R[0]), c2: hsl2hex(h + o2, R[4], R[1] + j), c3: hsl2hex(h + o3, R[5], R[2] - j),
-      glow: hsl2hex(h + o2, 100, 45),
-      paper: hsl2hex(h + 180, R[7], R[6]),
+      c1: hsl2hex(h, R[3] * grey, R[0]),
+      c2: hsl2hex(hu(o2), R[4] * grey, R[1] + j),
+      c3: hsl2hex(hu(o3), R[5] * grey, R[2] - j),
+      glow: hsl2hex(hu(o2), 45 * grey, 24),
+      paper: hsl2hex(h, R[7] * grey, R[6]),
     });
   }
   function paintFeeling(h, t, a) {
