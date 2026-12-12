@@ -1862,7 +1862,7 @@ void main(){
   // every few pixels of movement is a new palette: the page is a fixed field of thousands of colours.
   // The direction still picks the heavy hue family and the distance its depth, but each small cell of the page
   // shifts the hue, depth and saturation its own fixed way — and about one cell in five is a light, pale palette.
-  const CELL = 22;   // px
+  const CELL = 1;    // px — every single pixel is its own palette
   const LIGHT = [   // pale but still quiet: bone, ash, dried rose, pale sage, fog, old paper
     [0, 30, 78], [350, 28, 74], [30, 25, 80], [45, 22, 76], [90, 15, 72], [150, 14, 74], [200, 18, 76], [260, 14, 74], [20, 35, 70],
   ];
@@ -1881,7 +1881,14 @@ void main(){
     let c2 = hsl2hex(hu(o2), Math.min(90, R[4] * grey * sj), R[1] + lj);
     let c3 = hsl2hex(hu(o3), Math.min(90, R[5] * grey * sj), Math.max(3, R[2] - lj));
     let paper = hsl2hex(hb, R[7] * grey, R[6]);
-    if (hsh(c + 77) < 0.2) {                                              // a light cell
+    const kind = hsh(c + 77);
+    if (kind > 0.8) {                                                     // a colourful cell: vivid, clashing, alive
+      const vh = n1 * 360, sp = [120, 150, 180, 90, 60][Math.floor(n2 * 5)];
+      c1 = hsl2hex(vh, 85 + 15 * n3, 30 + 20 * n4);
+      c2 = hsl2hex(vh + sp, 90 + 10 * n5, 45 + 15 * n3);
+      c3 = hsl2hex(vh - sp * 0.6, 85 + 15 * n4, 55 + 15 * n5);
+      paper = hsl2hex(vh + 180, 25, n2 < 0.6 ? 8 : 88);
+    } else if (kind < 0.2) {                                              // a light cell
       const L = LIGHT[Math.floor(hsh(c + 91) * LIGHT.length)];
       const lh = L[0] + (n1 - 0.5) * 30;
       const deep = hsh(c + 99) < 0.5;                                     // light alone, or light around a dark core
