@@ -1826,40 +1826,41 @@ void main(){
   // Many palettes from one gesture: the angle picks the main hue; the distance walks through harmony
   // families — soft monochrome near the ball, then analogous, split-complementary, triadic and full
   // complementary further out — while saturation and lightness breathe with the angle too.
+  // ---- a fixed library of 120 palettes — the same every visit ----
+  // 24 directions around the ball (hue) × 5 rings out from it. Rings 0–3 are dark palettes
+  // (deep & dusty → deep & vivid → jewel tones → dark with a bright accent); ring 4 is light.
+  // Every palette keeps a deep, a middle and a lighter colour so there is always contrast.
+  const SECT = 24, RINGS = 5;
+  const hsh = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed, not random
+  const RING = [
+    // [core L, mid L, edge L, core sat, mid sat, edge sat]
+    [16, 30, 48, 45, 55, 50],     // 0 · deep & dusty
+    [18, 34, 55, 75, 80, 70],     // 1 · deep & vivid
+    [22, 40, 60, 85, 90, 80],     // 2 · jewel tones
+    [14, 28, 68, 70, 80, 90],     // 3 · dark with a bright accent
+    [78, 62, 40, 60, 70, 65],     // 4 · light, with one deeper colour at the edge
+  ];
+  const OFFS = [[30, -30], [60, -40], [150, 210], [120, 240], [180, 200], [20, 160], [-90, 45]];
+  const PALETTES = [];
+  for (let r = 0; r < RINGS; r++) for (let k = 0; k < SECT; k++) {
+    const i = r * SECT + k, h = k * (360 / SECT) + (hsh(i) - 0.5) * 8;
+    const [o2, o3] = OFFS[Math.floor(hsh(i + 500) * OFFS.length)];
+    const R = RING[r], j = (hsh(i + 900) - 0.5) * 6;
+    PALETTES.push({
+      c1: hsl2hex(h, R[3], R[0] + j), c2: hsl2hex(h + o2, R[4], R[1] + j), c3: hsl2hex(h + o3, R[5], R[2] - j),
+      glow: hsl2hex(h + o2 * 0.5, 70, r === 4 ? 66 : 62),
+      paper: hsl2hex(h + 180, 22, r === 4 ? 86 : 92),
+    });
+  }
   function paintFeeling(h, t, a) {
     const set = (k, v) => { setVal(k, v); const el = $(k); if (el) el.value = v; };
-    const w = Math.sin(a * 3), w2 = Math.cos(a * 5);                      // small angular "weather"
-    const fam = t * 4;                                                      // 0..4 across the families
-    const lerp = (x, y, k) => x + (y - x) * k, sm = k => k * k * (3 - 2 * k);
-    const at = (arr) => { const i = Math.min(3, Math.floor(fam)); return lerp(arr[i], arr[i + 1], sm(fam - i)); };
-    // hue offsets of middle / edge for: mono, analogous, split-comp, triadic, complementary
-    const off2 = at([32, 60, 150, 120, 180]), off3 = at([-36, -75, 210, 240, 180 + 25 * w]);   // always more than one hue
-    // a huge range: every point on the page is its own palette. Hue comes from the direction, and the two
-    // companion hues, every saturation (dusty → vivid) and which colour sits where all wander with the position
-    // and with this visit's own random seed — while each palette still keeps an exact balance:
-    // one deep, one middle and one light colour.
-    const sd = BG.seed, TAU = Math.PI * 2;
-    const o2 = 150 * Math.sin(a * 2 + sd) + 70 * Math.sin(t * 6.3 + sd * 1.7);
-    const o3 = -140 * Math.sin(a * 3 + t * 4.1 + sd * 2.3) + 60 * Math.cos(t * 9.7 - sd);
-    const sv = (p) => 40 + 56 * (0.5 + 0.5 * Math.sin(p));                 // 40 (dusty) … 96 (vivid)
-    const sats = [sv(a * 4 + t * 7 + sd), sv(a * 5 - t * 6 + sd * 2), sv(a * 3 + t * 11 + sd * 3)];
-    const Ls = [26 + 10 * (0.5 + 0.5 * Math.sin(a * 7 + sd)), 50 + 10 * (0.5 + 0.5 * Math.sin(t * 8 + sd)), 72 + 12 * (0.5 + 0.5 * Math.cos(a * 6 + t * 5))];
-    const PERM = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0]];
-    const pm = PERM[Math.floor(((a / TAU + 1) * 6 + t * 4 + sd * 3) % 6 + 6) % 6];
-    set("c1", hsl2hex(h, sats[0], Ls[pm[0]]));                            // core
-    set("c2", hsl2hex(h + o2, sats[1], Ls[pm[1]]));                       // middle
-    set("c3", hsl2hex(h + o3, sats[2], Ls[pm[2]]));                       // edge
-    set("glow", hsl2hex(h + o2 * 0.5, 75, 72));                           // halo leans between the two
-    // a calm, light page tinted by a colour relation of this visit — the palette carries the contrast
-    const P = BG;
-    set("paper", hsl2hex(h + P.off + 20 * w, 18 + P.sat * 0.5, 91 - 5 * t));
+    const k = Math.floor((((h % 360) + 360) % 360) / (360 / SECT)) % SECT;
+    const r = Math.min(RINGS - 1, Math.floor(t * RINGS));
+    const P = PALETTES[r * SECT + k];
+    set("c1", P.c1); set("c2", P.c2); set("c3", P.c3); set("glow", P.glow); set("paper", P.paper);
   }
-  // a random palette relation for the background, picked fresh each time the colour question starts
-  let BG = { off: 180, sat: 40, light: 90, seed: Math.random() * 100 };
-  function newBackdrop() {
-    const rels = [180, 150, 210, 30, -30, 120, -120, 0];
-    BG = { off: rels[Math.floor(Math.random() * rels.length)] + (Math.random() * 20 - 10), sat: 25 + Math.random() * 45, seed: Math.random() * 100 };
-  }
+  let BG = { off: 180, sat: 40, light: 90, seed: 0 };
+  function newBackdrop() { /* the palettes are fixed now — nothing random */ }
 
   // hover anywhere on the page → this step's value
   let lastGT = -1;
