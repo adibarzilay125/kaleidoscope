@@ -1152,7 +1152,7 @@ void main(){
       const onBodyStep = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "body";
       if (document.body.classList.contains("onbody") !== onBodyStep) {
         document.body.classList.toggle("onbody", onBodyStep);
-        if (!onBodyStep && document.body.classList.contains("breathe") === false) document.querySelectorAll(".chakra").forEach(d => d.classList.remove("sel"));
+        document.querySelectorAll(".chakra").forEach((d, j) => d.classList.toggle("sel", j === BODY.zone));
       }
       const onBody = onBodyStep && BODY.zone >= 0;
       if (!onBody) BODY.ty = 0;
@@ -1799,6 +1799,7 @@ void main(){
   // question out while the next one rises in; the shape's values glide on their own, and the new
   // question's hover works straight away, so nothing ever waits on an animation.
   function resetGuide() {
+    G.answered = new Set(); G.lock = 0;
     COLOR_PICKED = false; $("needColor").classList.remove("on");
     $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     clearTimeout(G.tm); G.ready = false; G.step = 0; G.drawn = 0; G.fade = 1;
@@ -1816,9 +1817,12 @@ void main(){
   }
   function goTo(i) {
     $(cur().q).classList.remove("on");
-    $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
+    $("bodyLabel").classList.remove("on"); BODY.ty = 0;   // the body choice is kept if you come back to it
     hideHello();
     G.moved = 0; G.warned = 0; $("needColor").classList.remove("on");
+    // a question you already answered keeps its answer: hovering only starts changing it once you
+    // clearly wander around again (so passing through it on the way back, or forward again, changes nothing)
+    G.lock = G.answered && G.answered.has(i) ? 320 : 0;
     G.step = i; G.t = 0.5;
     stepEffects();
     clearTimeout(G.tm);
@@ -1841,7 +1845,8 @@ void main(){
   function nextStep() {
     if (!G.ready || !navOK()) return;
     // every question: if they click before exploring (moving around the page), stay and ask them to search
-    if (cur().key === "body" ? BODY.zone < 0 : ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED))) {        // no colour chosen yet → stay, and say so
+    const done = G.answered && G.answered.has(G.step);   // already answered before → no reminder needed
+    if (cur().key === "body" ? BODY.zone < 0 : (!done && ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED)))) {        // no colour chosen yet → stay, and say so
       const n = $("needColor"); n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 2500);
       return;
@@ -1852,6 +1857,7 @@ void main(){
       $(cur().q).classList.remove("on"); $("bodyLabel").classList.remove("on"); $("doneTip").classList.remove("on");
       Sound.layers(4); document.body.classList.add("breathe"); openCard(ZONES[BODY.zone]); return;
     }
+    (G.answered = G.answered || new Set()).add(G.step);
     goTo(G.step + 1);
   }
   function prevStep() {
@@ -2049,6 +2055,7 @@ void main(){
       const bb = $(id).getBoundingClientRect();
       if (Math.hypot(ev.clientX - (bb.left + bb.width / 2), ev.clientY - (bb.top + bb.height / 2)) < Math.max(140, innerWidth * 0.09)) return;
     }
+    if (G.lock > 0) { G.lock -= Math.hypot(ev.movementX || 0, ev.movementY || 0); return; }   // keep the earlier answer for now
     const m = Math.min(innerWidth, innerHeight);
     let t;
     if (cur().key === "color") {
