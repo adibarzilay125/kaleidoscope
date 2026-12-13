@@ -308,6 +308,27 @@
     letter-spacing: .04em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .6s ease; z-index: 6; }
   #needColor { font-size: max(8px, calc(9.5 * min(1px, 0.06614vw))); top: calc(100% * 0.875 + max(24px, 30 * min(1px, 0.06614vw))); }
   #needColor.on { opacity: .75; }
+  /* body question: six small lotus marks scattered on the page, head at the top … whole body at the bottom */
+  #chakras { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .9s ease; }
+  body.onbody #chakras { opacity: 1; }
+  body.onbody #chakras .chakra { pointer-events: auto; }
+  .chakra { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer;
+    width: max(44px, calc(72 * min(1px, 0.06614vw))); height: max(44px, calc(72 * min(1px, 0.06614vw))); }
+  .chakra svg { width: 100%; height: 100%; display: block; overflow: visible; transition: transform .5s ease, filter .5s ease, opacity .5s ease; opacity: .9;
+    animation: chakraTurn 40s linear infinite; }
+  .chakra:nth-child(even) svg { animation-direction: reverse; }
+  @keyframes chakraTurn { to { rotate: 360deg; } }
+  .chakra:hover svg, .chakra:focus-visible svg { transform: scale(1.18); opacity: 1; }
+  .chakra.sel svg { transform: scale(1.3); opacity: 1; filter: drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 14px var(--cc)); }
+  .chakra:focus-visible { outline: none; }
+  .chakra .chakra-name { position: absolute; top: 50%; white-space: nowrap; transform: translateY(-50%);
+    font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
+    letter-spacing: .04em; color: var(--ink); opacity: 0; transition: opacity .6s ease; pointer-events: none;
+    text-shadow: 0 0 .5px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.8), 0 0 6px rgba(255,255,255,.7), 0 0 14px rgba(255,255,255,.5); }
+  .chakra.left .chakra-name { left: calc(100% + max(10px, 14 * min(1px, 0.06614vw))); }
+  .chakra.right .chakra-name { right: calc(100% + max(10px, 14 * min(1px, 0.06614vw))); }
+  .chakra.sel .chakra-name { opacity: 1; }
+  #bodyLabel { display: none !important; }
   #bodyLabel { position: fixed; left: 0; top: 0; margin: 0; pointer-events: none; z-index: 6; white-space: nowrap;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
     letter-spacing: .04em; color: var(--ink); opacity: 0; transition: opacity .6s ease; will-change: transform; }
@@ -446,6 +467,7 @@
   <p id="q2" class="gq glowtxt">Now let it take form. If this feeling had a shape, what would it look like ?</p>
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
+  <div id="chakras" aria-label="Where does it sit in your body"></div>
   <p id="needColor" class="glass" aria-live="polite">Search before continuing</p>
   <p id="bodyLabel" class="glass" aria-live="polite"></p>
   <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
@@ -1127,7 +1149,12 @@ void main(){
     gl.uniform1f(U.mRad, 0.1 + mouse.pulse * 0.02);
     // body question: glide to the chosen height and breathe in that area's rhythm (back to centre otherwise)
     {
-      const onBody = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "body" && BODY.zone >= 0;
+      const onBodyStep = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "body";
+      if (document.body.classList.contains("onbody") !== onBodyStep) {
+        document.body.classList.toggle("onbody", onBodyStep);
+        if (!onBodyStep && document.body.classList.contains("breathe") === false) document.querySelectorAll(".chakra").forEach(d => d.classList.remove("sel"));
+      }
+      const onBody = onBodyStep && BODY.zone >= 0;
       if (!onBody) BODY.ty = 0;
       BODY.y += (BODY.ty - BODY.y) * (1 - Math.pow(0.08, dt));
       let kt = 1;
@@ -1672,6 +1699,53 @@ void main(){
   const ZONES = ["Head & Forehead", "Throat & Neck", "Shoulders, Back & Muscles", "Chest & Heart", "Stomach & Abdomen", "Whole Body"];
   const BODY = { y: 0, ty: 0, k: 1, zone: -1, t0: 0 };
   window.addEventListener("resize", () => { BODY.colW = 0; });
+  // the six marks: [x, y] as a share of the page, colour, number of petals — in the spirit of the chakra column
+  // the six marks follow the chakra column (crown violet … root red), but each one is drawn in the
+  // kaleidoscope's own language: soft, blurred petals folded around a centre, two colours, and a white aura
+  const CHAKRAS = [
+    { x: 0.30, y: 0.15, c1: "#7A5BE0", c2: "#C9B6FF", petals: 14, len: 15, wid: 4.2 },   // Head & Forehead — crown, many fine petals
+    { x: 0.71, y: 0.27, c1: "#14B8C8", c2: "#9FF0F0", petals: 12, len: 13, wid: 4.6 },   // Throat & Neck
+    { x: 0.17, y: 0.43, c1: "#2F5FD0", c2: "#9DB8FF", petals: 2,  len: 15, wid: 8.5 },   // Shoulders, Back & Muscles — the eye
+    { x: 0.83, y: 0.50, c1: "#5FAE2E", c2: "#CFF29A", petals: 6,  len: 14, wid: 6.5 },   // Chest & Heart — six, like the star
+    { x: 0.27, y: 0.68, c1: "#E6B800", c2: "#FFF09A", petals: 8,  len: 13, wid: 6.0 },   // Stomach & Abdomen
+    { x: 0.73, y: 0.72, c1: "#D8333F", c2: "#FFA07A", petals: 4,  len: 14, wid: 9.0 },   // Whole Body — root, four broad petals
+  ];
+  function lotus(c, i) {
+    let petals = "", inner = "";
+    for (let k = 0; k < c.petals; k++) {
+      const a = (k / c.petals) * 360;
+      petals += `<ellipse cx="0" cy="${-c.len * 0.62}" rx="${c.wid}" ry="${c.len * 0.62}" transform="rotate(${a})" fill="url(#cg${i})"/>`;
+      inner  += `<ellipse cx="0" cy="${-c.len * 0.32}" rx="${c.wid * 0.45}" ry="${c.len * 0.3}" transform="rotate(${a + 180 / c.petals})" fill="${c.c2}" opacity=".85"/>`;
+    }
+    return `<svg viewBox="-26 -26 52 52" aria-hidden="true">
+      <defs>
+        <radialGradient id="cg${i}" cx="0" cy="0" r="${c.len * 1.25}" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="${c.c1}"/><stop offset=".55" stop-color="${c.c1}"/><stop offset="1" stop-color="${c.c2}"/>
+        </radialGradient>
+        <filter id="cs${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4"/></filter>
+        <filter id="ca${i}" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
+      </defs>
+      <circle r="${c.len + 4}" fill="#fff" filter="url(#ca${i})"/>
+      <g filter="url(#cs${i})">${petals}${inner}<circle r="${c.wid * 0.7 + 1.5}" fill="${c.c1}"/><circle r="${c.wid * 0.35}" fill="#fff" opacity=".6"/></g>
+    </svg>`;
+  }
+  CHAKRAS.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chakra " + (c.x < 0.5 ? "left" : "right");
+    b.style.left = (c.x * 100) + "%"; b.style.top = (c.y * 100) + "%"; b.style.setProperty("--cc", c.c1);
+    b.setAttribute("aria-label", ZONES[i]);
+    b.innerHTML = lotus(c, i) + `<span class="chakra-name"></span>`;
+    b.querySelector(".chakra-name").textContent = ZONES[i];
+    b.addEventListener("click", e => {
+      e.stopPropagation();
+      if (BODY.zone === i) { nextStep(); return; }          // a second click on the chosen one continues
+      BODY.zone = i; BODY.t0 = performance.now(); BODY.ty = 0;
+      document.querySelectorAll(".chakra").forEach((d, j) => d.classList.toggle("sel", j === i));
+      $("needColor").classList.remove("on");
+      Sound.tick && Sound.tick(i / (ZONES.length - 1));
+    });
+    $("chakras").appendChild(b);
+  });
   const G = { step: 0, anim: 0, ready: false, drawn: 0, fade: 1, pts: [], t: 0.64, minS: 0.15, maxS: 1.8 };
   const shownScale = () => 1 / Math.max(0.01, flt.zoom);
   const cur = () => STEPS[G.step];
@@ -1767,7 +1841,7 @@ void main(){
   function nextStep() {
     if (!G.ready || !navOK()) return;
     // every question: if they click before exploring (moving around the page), stay and ask them to search
-    if ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED)) {        // no colour chosen yet → stay, and say so
+    if (cur().key === "body" ? BODY.zone < 0 : ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED))) {        // no colour chosen yet → stay, and say so
       const n = $("needColor"); n.classList.add("on");
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 3500);
       return;
@@ -1985,16 +2059,7 @@ void main(){
       t = Math.max(0, Math.min(1, (d - m * 0.06) / (m * 0.5)));
       setVal("scale", +(G.minS + t * (G.maxS - G.minS)).toFixed(3));
     } else if (cur().key === "body") {
-      // the height of your hand is the height in the body: the shape travels there and starts to breathe
-      // in that area's own rhythm, so you can feel the difference before you choose
-      const v = Math.max(0, Math.min(0.999, ev.clientY / innerHeight));
-      const z = Math.floor(v * ZONES.length);
-      t = z / (ZONES.length - 1);
-      if (z !== BODY.zone) {
-        BODY.zone = z; BODY.t0 = performance.now();
-        BODY.ty = 0;   // the shape stays in the middle — only the name of the area travels
-        const L = $("bodyLabel"); L.textContent = ZONES[z]; L.classList.add("on");
-      }
+      // nothing on hover: the six marks on the page are clicked instead
     } else if (cur().key === "speed") {
       // tempo: the shape takes on the pace of your hand — move fast and it moves fast, glide and it slows.
       // When you stop, it keeps the last pace.
