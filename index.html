@@ -1416,7 +1416,22 @@ void main(){
   }
   // every body area starts the same breathing practice
   document.querySelectorAll(".part").forEach(b => b.addEventListener("click", () => openCard(b.textContent.trim())));
-  $("ready").addEventListener("click", startInhale);
+  // I'm ready → "Starting in 5 · 4 · 3 · 2 · 1" on the same line as the other texts → the practice
+  $("ready").addEventListener("click", e => {
+    e.stopPropagation();
+    const p = document.querySelector("#step3 .p1"), g = p.querySelector(".glass"), rd = $("ready");
+    if (!rd.classList.contains("show")) return;
+    rd.classList.remove("show");
+    CARD.tm.forEach(clearTimeout); CARD.tm = [];
+    p.classList.remove("show");
+    for (let n = 5; n >= 1; n--) {
+      CARD.tm.push(setTimeout(() => {
+        g.textContent = `Starting in ${n}`; p.classList.add("show");
+        Sound.bell(Sound.note(n === 1 ? 7 : 4), 0.18, 2);
+      }, 700 + (5 - n) * 1000));
+    }
+    CARD.tm.push(setTimeout(() => { p.classList.remove("show"); startInhale(); }, 700 + 5 * 1000));
+  });
 
   // ---------- step 4: breathing — inhale 4 (expand) · exhale 6 (shrink) ×4 → message 5s → ×5 more ----------
   const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 1.7, dir: 1 };
