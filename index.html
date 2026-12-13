@@ -301,6 +301,11 @@
     font-size: max(9px, calc(12.0 * min(1px, 0.06614vw))); letter-spacing: .04em; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .8s ease, color .35s ease; }
   body.welcoming #skipBtn { opacity: 1; pointer-events: auto; transition-delay: 1s, 0s; }
   #skipBtn:hover, #skipBtn:focus-visible { color: var(--ink-dim); outline: none; }
+  /* shown when someone clicks on the colour question without choosing a colour */
+  #needColor { position: fixed; left: 50%; top: calc(100% * 0.875 + max(28px, 34 * min(1px, 0.06614vw))); transform: translateX(-50%); margin: 0;
+    font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
+    letter-spacing: .04em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .6s ease; z-index: 6; }
+  #needColor.on { opacity: .75; }
   #bodyLabel { position: fixed; left: 0; top: 0; margin: 0; pointer-events: none; z-index: 6; white-space: nowrap;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
     letter-spacing: .04em; color: var(--ink); opacity: 0; transition: opacity .6s ease; will-change: transform; }
@@ -439,6 +444,7 @@
   <p id="q2" class="gq glowtxt">Now let it take form. If this feeling had a shape, what would it look like ?</p>
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
+  <p id="needColor" class="glass" aria-live="polite">Search for your color before we continue</p>
   <p id="bodyLabel" class="glass" aria-live="polite"></p>
   <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
   <button id="stepBack" type="button" title="Back" aria-label="Back to the previous question">
@@ -1703,6 +1709,7 @@ void main(){
   // question out while the next one rises in; the shape's values glide on their own, and the new
   // question's hover works straight away, so nothing ever waits on an animation.
   function resetGuide() {
+    COLOR_PICKED = false; $("needColor").classList.remove("on");
     $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     clearTimeout(G.tm); G.ready = false; G.step = 0; G.drawn = 0; G.fade = 1;
     $("arcR").setAttribute("d", ""); $("knob").classList.remove("on"); $("doneTip").classList.remove("on"); $("stepBack").classList.remove("on");
@@ -1740,8 +1747,15 @@ void main(){
   }
   let lastNav = 0;
   const navOK = () => { const n = performance.now(); if (n - lastNav < 450) return false; lastNav = n; return true; };
+  let COLOR_PICKED = false;
   function nextStep() {
     if (!G.ready || !navOK()) return;
+    if (cur().key === "color" && (!COLOR_PICKED || (G.moved || 0) < 600)) {   // must really search first        // no colour chosen yet → stay, and say so
+      const n = $("needColor"); n.classList.add("on");
+      clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 3500);
+      return;
+    }
+    $("needColor").classList.remove("on");
     if (G.step >= STEPS.length - 1) {          // the body question answered → the breathing intro, in that area's rhythm
       if (BODY.zone < 0) return;
       $(cur().q).classList.remove("on"); $("bodyLabel").classList.remove("on"); $("doneTip").classList.remove("on");
@@ -1894,6 +1908,7 @@ void main(){
   const CELL = 4;   // px
   const HARMONY = [[30, -30], [180, 160], [150, 210], [25, 180], [-35, 145], [40, 0]];
   function paintFeeling(h, t, a, px, py) {
+    COLOR_PICKED = true;
     const set = (k, v) => { setVal(k, v); const el = $(k); if (el) el.value = v; };
     const k = Math.floor((((h % 360) + 360) % 360) / (360 / SECT)) % SECT;
     const r = Math.min(RINGS - 1, Math.floor(t * RINGS));
