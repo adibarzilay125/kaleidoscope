@@ -1746,14 +1746,15 @@ void main(){
         <radialGradient id="cg${i}" cx="0" cy="0" r="${c.len * 1.25}" gradientUnits="userSpaceOnUse">
           <stop offset="0" stop-color="${c.c1}"/><stop offset=".55" stop-color="${c.c1}"/><stop offset="1" stop-color="${c.c2}"/>
         </radialGradient>
-        <filter id="cs${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4"/></filter>
+        <filter id="cs${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2"/></filter>
         <filter id="ca${i}" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
       </defs>
-      <radialGradient id="cl${i}" cx="0" cy="0" r="25" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/>
-        <stop offset=".72" stop-color="#f1f0f3"/><stop offset=".86" stop-color="#e6e4ea" stop-opacity=".55"/><stop offset="1" stop-color="#e6e4ea" stop-opacity="0"/>
+      <radialGradient id="cl${i}" cx="0" cy="0" r="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".95"/>
+        <stop offset=".6" stop-color="#fff" stop-opacity=".6"/><stop offset=".8" stop-color="#f4f3f6" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
       </radialGradient>
-      <circle r="25" fill="url(#cl${i})"/>
+      <filter id="cb${i}" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+      <circle r="34" fill="url(#cl${i})" filter="url(#cb${i})"/>
       <g filter="url(#cs${i})">${petals}${inner}<circle r="${c.wid * 0.7 + 1.5}" fill="${c.c1}"/><circle r="${c.wid * 0.35}" fill="#fff" opacity=".6"/></g>
     </svg>`;
   }
