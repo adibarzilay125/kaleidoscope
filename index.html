@@ -337,6 +337,10 @@
   /* once one is chosen: everything else fades away, the chosen mark stays a few seconds on its own */
   body.bodypicked .chakra:not(.sel) { opacity: 0 !important; pointer-events: none !important; transition: opacity 1s ease 0s !important; }
   body.bodypicked .gq, body.bodypicked #doneTip, body.bodypicked #needColor { opacity: 0 !important; transition: opacity 1s ease !important; }
+  .chakra.leaving { opacity: 0 !important; transition: opacity 2.2s cubic-bezier(.4,0,.2,1) !important; }
+  .chakra.leaving svg { transform: scale(2.2) !important; filter: blur(6px) drop-shadow(0 0 18px #fff) !important;
+    transition: transform 2.4s cubic-bezier(.2,.7,.2,1), filter 2.4s ease !important; }
+  .chakra.leaving .chakra-name { opacity: 0 !important; filter: blur(3px); transition: opacity 1.4s ease, filter 1.4s ease !important; }
   .chakra:nth-child(2) { animation-duration: 8.5s; animation-delay: -2s; }
   .chakra:nth-child(3) { animation-duration: 6.4s; animation-delay: -4s; }
   .chakra:nth-child(4) { animation-duration: 9.2s; animation-delay: -1s; }
@@ -1798,10 +1802,13 @@ void main(){
       // one click chooses: the rest fades away, the chosen mark stays alone for a few seconds, then we move on
       if (document.body.classList.contains("bodypicked")) return;
       document.body.classList.add("bodypicked");
-      clearTimeout(BODY.goTm); BODY.goTm = setTimeout(() => {
+      clearTimeout(BODY.goTm); clearTimeout(BODY.fadeTm);
+      // after its moment, the chosen mark slowly dissolves into light — then the next step
+      BODY.fadeTm = setTimeout(() => b.classList.add("leaving"), 2600);
+      BODY.goTm = setTimeout(() => {
         if (cur().key === "body" && BODY.zone === i) { lastNav = 0; nextStep(); }
-        document.body.classList.remove("bodypicked");
-      }, 3200);
+        document.body.classList.remove("bodypicked"); b.classList.remove("leaving");
+      }, 5000);
     });
     $("chakras").appendChild(b);
   });
@@ -1958,7 +1965,8 @@ void main(){
   // body areas → last question, questions → previous question, first question → home
   $("stepBack").addEventListener("click", e => {
     e.stopPropagation();
-    clearTimeout(BODY.goTm); document.body.classList.remove("bodypicked");
+    clearTimeout(BODY.goTm); clearTimeout(BODY.fadeTm); document.body.classList.remove("bodypicked");
+    document.querySelectorAll(".chakra.leaving").forEach(d => d.classList.remove("leaving"));
     const B = document.body.classList;
     if (B.contains("done")) { hideEndCard(); stopBreathing(); B.remove("inhale"); return; }
     if (B.contains("inhale")) { stopBreathing(); B.remove("inhale"); openCard(chosenPart); return; }
