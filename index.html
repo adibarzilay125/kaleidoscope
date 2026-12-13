@@ -2096,14 +2096,14 @@ void main(){
     const r = Math.min(RINGS - 1, Math.floor(t * RINGS));
     const cx = Math.floor((px || 0) / CELL), cy = Math.floor((py || 0) / CELL), c = cx * 7919 + cy * 104729;
     const n1 = hsh(c), n2 = hsh(c + 11), n3 = hsh(c + 23), n4 = hsh(c + 37), n5 = hsh(c + 51), kind = hsh(c + 77);
-    const grey = GREY[k] ? 0.3 : 1, R = RING[r];
+    const grey = 1, R = RING[r];   // no more grey families — every direction has real colour
     const [o2, o3] = HARMONY[Math.floor(n2 * HARMONY.length)];
     let hb, s1, s2, s3, L1, L2, L3;
     // ~35% heavy · ~25% dark jewels · ~28% bright & glowing · ~12% softer — more dark than light, but wide
     if (kind < 0.35) {                      // heavy & dark: blood, rust, bile, bruise, ash … with a lit accent
       hb = HUES[k] + (n1 - 0.5) * 90;
       const depth = r / (RINGS - 1);
-      s1 = (30 + 40 * n3) * grey; s2 = (45 + 45 * n4) * grey; s3 = (45 + 50 * n5) * grey;
+      s1 = (50 + 35 * n3) * grey; s2 = (65 + 30 * n4) * grey; s3 = (65 + 30 * n5) * grey;
       L1 = 4 + 6 * depth + 4 * n3; L2 = 20 + 10 * depth + 6 * n4; L3 = 38 + 14 * depth + 8 * n5;
     } else if (kind < 0.6) {                // dark jewels: deep, saturated, any hue
       hb = h + (n1 - 0.5) * 140;
@@ -2114,13 +2114,14 @@ void main(){
       s1 = 85 + 15 * n3; s2 = 95 + 5 * n4; s3 = 90 + 10 * n5;
       L1 = 24 + 10 * n3; L2 = 46 + 8 * n4; L3 = 58 + 8 * n5;
     } else {                                // softer, around a deep core (still clear on white)
-      hb = h + (n1 - 0.5) * 120; s1 = 35 * grey; s2 = 40 * grey; s3 = 35 * grey;
+      hb = h + (n1 - 0.5) * 120; s1 = 55; s2 = 60; s3 = 55;
       L1 = 10 + 6 * n3; L2 = 44 + 8 * n4; L3 = 64 + 6 * n5;
     }
     set("c1", hsl2hex(hb, s1, L1));
     set("c2", hsl2hex(hb + o2, s2, L2));
     set("c3", hsl2hex(hb + o3, s3, L3));
-    set("glow", hsl2hex(hb + o2, 50 * grey, 30));
+    // the halo around the ball carries colour too (never a dull grey): a vivid tone between the palette's hues
+    set("glow", hsl2hex(hb + o2 * 0.5 + (n2 - 0.5) * 60, 75 + 20 * n3, 48 + 12 * n4));
     set("paper", "#ffffff");                 // the page is always white — the shape carries the colour
   }
   let BG = { off: 180, sat: 40, light: 90, seed: 0 };
