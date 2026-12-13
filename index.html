@@ -1825,6 +1825,15 @@ void main(){
     // a question you already answered keeps its answer: hovering only starts changing it once you
     // clearly wander around again (so passing through it on the way back, or forward again, changes nothing)
     G.lock = G.answered && G.answered.has(i) ? 320 : 0;
+    if (i === 0 && G.step > 0) {
+      // back to the very first question: the shape folds back into the original ball, at its original size
+      // and pace (your colour stays); the later questions start fresh
+      const keep = new Set(["c1", "c2", "c3", "glow", "paper", "label", "showText", "textSize", "textColor"]);
+      Object.keys(DEFAULTS).forEach(k => { if (!keep.has(k)) setVal(k, DEFAULTS[k]); });
+      CIRC.t = 1; CIRC.rate = 0.2;
+      NORM.target = 1; NORM.sig = "";
+      if (G.answered) [...G.answered].forEach(s => { if (s > 0) G.answered.delete(s); });
+    }
     G.step = i; G.t = 0.5;
     stepEffects();
     clearTimeout(G.tm);
