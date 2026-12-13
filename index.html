@@ -517,7 +517,7 @@
       <circle cx="15" cy="10.2" r=".9" fill="currentColor"/><path d="M15 13.2v7.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
   </button>
   <p id="infoText">What if your anxiety had a shape? A color? A size? Close your eyes for a moment and imagine what it might look like. There are no rules here. Just explore what you feel.</p>
-  <div id="doneTip" aria-hidden="true">Click when you’re done</div>
+  <div id="doneTip" aria-hidden="true">Click when you’re ready</div>
 
   <button id="toggle" title="Show panel (H)">Menu</button>
 
@@ -1898,7 +1898,7 @@ void main(){
   const navOK = () => { const n = performance.now(); if (n - lastNav < 450) return false; lastNav = n; return true; };
   let COLOR_PICKED = false;
   // explored = about two seconds of hovering around the page (a little movement, not a lot)
-  const hasExplored = () => (G.moved || 0) > 601 || (G.firstMove && performance.now() - G.firstMove >= 2000 && (G.moved || 0) > 60);
+  const hasExplored = () => (G.moved || 0) > 4;   // one movement is enough
   function nextStep() {
     if (!G.ready || !navOK()) return;
     // every question: if they click before exploring (moving around the page), stay and ask them to search
@@ -2017,8 +2017,8 @@ void main(){
       G.warned += Math.hypot(e.movementX || 0, e.movementY || 0);
       if (G.warned > 40) { G.warned = 0; G.moved = Math.max(G.moved || 0, 601); $("needColor").classList.remove("on"); }
     }
-    const explored = hasExplored();          // "Click when you’re done" only once they have explored
-    $("doneTip").classList.toggle("live", !e.target.closest("button") && explored);
+    // "Click when you’re ready" always rides along with the pointer (not over a button)
+    $("doneTip").classList.toggle("live", !e.target.closest("button"));
   });
   document.addEventListener("pointerleave", () => $("doneTip").classList.remove("live"));
 
