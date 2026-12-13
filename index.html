@@ -144,6 +144,7 @@
     opacity: 0; pointer-events: none; transition: opacity .9s ease; }
   #count { display: inline-block; min-width: 1ch; }
   body.inhale #step4 { opacity: 1; transition-delay: .6s; }
+  body:not(.inhale) #step4 { opacity: 0 !important; }   /* never left over on top of a question after going back */
   /* breath counter — frame 86:193: nine 11px dots, 21px apart, under the countdown (scaled like the text) */
   #dots { position: fixed; left: 0; right: 0; top: calc(100% * 0.875 + max(36px, 50 * min(1px, 0.06614vw))); display: flex; justify-content: center;
     gap: max(7px, calc(10 * min(1px, 0.06614vw) * .753)); opacity: 0; pointer-events: none; transition: opacity .9s ease; }
@@ -1488,7 +1489,10 @@ void main(){
     // fade the line out/in when the wording changes, numbers just tick
     const el = $("step4");
     el.style.transition = "opacity .15s ease"; el.style.opacity = 0;
-    setTimeout(() => { setBreathText(st.label, st.count); el.style.opacity = st.end ? 0 : 1; }, 150);
+    setTimeout(() => {
+      if (breath.phase !== "run" || !document.body.classList.contains("inhale")) return;   // left the practice meanwhile
+      setBreathText(st.label, st.count); el.style.opacity = st.end ? 0 : 1;
+    }, 150);
     if (st.dir) Sound.bell(Sound.note(st.dir > 0 ? 0 : 5), 0.3, st.dir > 0 ? 4 : 6);
   }
   // nine dots = nine breaths; the one you're on glows, and flares on every count
@@ -1536,7 +1540,8 @@ void main(){
     setBreathText(IN.label, IN.count);
     markDots(0, 0);
     $("step4").style.opacity = "";
-    setTimeout(() => { breath.phase = "run"; breath.step = -1; nextBreath(performance.now()); }, 1400);
+    clearTimeout(breath.tm);
+    breath.tm = setTimeout(() => { breath.phase = "run"; breath.step = -1; nextBreath(performance.now()); }, 1400);
   });
   // "done for now": back to the home (landing) screen, keeping the shape you made
   $("doneNow").addEventListener("click", () => {
@@ -1790,7 +1795,7 @@ void main(){
     if (G.step > 0) prevStep(); else { leaveToHome(); }
   });
   function stopBreathing() {
-    clearTimeout(breath.tm); breath.phase = "none"; breath.step = -1; breath.k = 1; markDots(-1, -1); fadeWhite();
+    clearTimeout(breath.tm); clearTimeout(breath.endTm); breath.phase = "none"; breath.step = -1; breath.k = 1; markDots(-1, -1); fadeWhite();
     $("step4").style.opacity = ""; setBreathText("", 0);
   }
   document.querySelectorAll(".glowtxt").forEach(el => el.dataset.text = el.textContent);
