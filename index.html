@@ -739,6 +739,7 @@ uniform float dive;    // breathing show: 0 = calm, 1 = the kaleidoscope keeps b
 uniform float split;   // 0 = one shape in the middle, 1 = parted to the two sides of the page
 uniform float stretch, sizeMix, motion, twist, warp;
 uniform float nz;     // the shape's size correction — the ball ignores it, so it never jumps
+uniform float auraK;  // 1 = white aura around the shape (0 while measuring its size)
 uniform float circ;   // 1 = plain glowing circle (start of the guided steps), 0 = full kaleidoscope
 uniform vec3 glow;    // colour of the halo around the ball
 out vec4 O;
@@ -784,6 +785,7 @@ vec4 shade(float f){
   vec3 col = mix(c3, c2, smoothstep(0.25 - sw*0.1, 0.8 + sw*0.6, f));
   col = mix(col, c1, smoothstep(0.8, 1.6 + sw*0.9, f));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
+  col = mix(col, vec3(1.0), (1.0 - smoothstep(0.12, 0.2, f)) * 0.6 * auraK);   // the same light on the outer fringe
   return vec4(col * halo, halo);
 }
 
@@ -857,7 +859,15 @@ void main(){
   col = mix(col, c1, smoothstep(0.8, 1.6 + sw*0.9, f));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo *= clearZone;
+  // a divine aura: the edge of the shape turns into white light, which spills out around it
+  // and is set off by the faintest grey falloff, so the light reads even on the white page
+  // the very outer fringe of the shape catches the light (its colours stay)
+  col = mix(col, vec3(1.0), (1.0 - smoothstep(0.12, 0.2, f)) * (1.0 - circ) * auraK * 0.6);
   O = vec4(col * halo, halo);   // transparent outside the shape: the page paints the paper colour
+  float aura = smoothstep(0.045, 0.13, f) * (1.0 - halo) * (1.0 - circ) * clearZone * auraK;
+  O = vec4(O.rgb + vec3(1.0) * aura * (1.0 - O.a), O.a + aura * (1.0 - O.a));
+  float shade0 = smoothstep(0.02, 0.05, f) * (1.0 - smoothstep(0.05, 0.11, f)) * (1.0 - circ) * clearZone * auraK;
+  O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
   if(dive > 0.001) O = mix(O, tunnel, dive);
   if(circ > 0.001){
     // a soft blue halo around the white ball, so it glows on the light paper
@@ -881,7 +891,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 96, NORM = { f: 1, target: 1, frame: 0, ref: 0.42 };
@@ -897,7 +907,7 @@ void main(){
     // uniforms for the main frame are already set; override the view for a centred, zoomed-out render
     gl.bindFramebuffer(gl.FRAMEBUFFER, mFbo); gl.viewport(0, 0, MS, MS);
     gl.uniform2f(U.R, MS, MS); gl.uniform2f(U.off, 0, 0); gl.uniform1f(U.zoom, 4.0); gl.uniform1f(U.mStr, 0); gl.uniform1f(U.split, 0); gl.uniform1f(U.dive, 0);
-    gl.uniform1f(U.circ, asBall ? 1 : 0); gl.uniform1f(U.nz, 1);          // measure the pure ball, or the pure kaleidoscope
+    gl.uniform1f(U.circ, asBall ? 1 : 0); gl.uniform1f(U.nz, 1); gl.uniform1f(U.auraK, 0);          // measure the pure ball, or the pure kaleidoscope
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.readPixels(0, 0, MS, MS, gl.RGBA, gl.UNSIGNED_BYTE, mPix);
@@ -910,7 +920,7 @@ void main(){
     if (!rs.length) return;
     rs.sort((p, q) => p - q);
     let r = Math.sqrt(rs[Math.floor(rs.length * 0.97)]) / MS * 4;      // in shape units (zoom 4 → view spans ±2)
-    gl.uniform1f(U.circ, CIRC.v);
+    gl.uniform1f(U.circ, CIRC.v); gl.uniform1f(U.auraK, 1);
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
     if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, r / NORM.ref));
   }
@@ -1163,7 +1173,7 @@ void main(){
     }
     NORM.f += (NORM.target - NORM.f) * (1 - Math.pow(0.01, dt));
     HZ.v += (1 - HZ.v) * (1 - Math.pow(0.15, dt));   // room for the welcome note
-    gl.uniform1f(U.zoom, flt.zoom * NORM.f * HZ.v / BODY.k); gl.uniform1f(U.nz, NORM.f);
+    gl.uniform1f(U.zoom, flt.zoom * NORM.f * HZ.v / BODY.k); gl.uniform1f(U.nz, NORM.f); gl.uniform1f(U.auraK, 1);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const pc = smooth.c.paper;
