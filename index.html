@@ -312,16 +312,17 @@
   #chakras { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .9s ease; }
   body.onbody #chakras { opacity: 1; }
   body.onbody #chakras .chakra { pointer-events: auto; }
+  .chakra::before { content: ""; position: absolute; inset: -14px; }   /* small mark, comfortable to click */
   .chakra { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer;
-    width: max(44px, calc(72 * min(1px, 0.06614vw))); height: max(44px, calc(72 * min(1px, 0.06614vw))); }
+    width: max(18px, calc(26 * min(1px, 0.06614vw))); height: max(18px, calc(26 * min(1px, 0.06614vw))); }
   /* white until you hover: then its colour comes up and the name of the area appears underneath */
   .chakra svg { width: 100%; height: 100%; display: block; overflow: visible; transition: transform .5s ease, filter .6s ease, opacity .5s ease; opacity: 1;
     filter: grayscale(1) brightness(2.2) drop-shadow(0 0 1.5px rgba(0,0,0,.18)) drop-shadow(0 0 6px rgba(0,0,0,.08));
     animation: chakraTurn 40s linear infinite; }
   .chakra:nth-child(even) svg { animation-direction: reverse; }
   @keyframes chakraTurn { to { rotate: 360deg; } }
-  .chakra:hover svg, .chakra:focus-visible svg { transform: scale(1.18); filter: none; }
-  .chakra.sel svg { transform: scale(1.3); filter: drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 14px var(--cc)); }
+  .chakra:hover svg, .chakra:focus-visible svg { transform: scale(1.3); filter: none; }
+  .chakra.sel svg { transform: scale(1.4); filter: drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 14px var(--cc)); }
   .chakra:focus-visible { outline: none; }
   .chakra .chakra-name { position: absolute; top: calc(100% + max(6px, 10 * min(1px, 0.06614vw))); left: 50%; white-space: nowrap; transform: translateX(-50%);
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
@@ -1725,7 +1726,7 @@ void main(){
         <filter id="cs${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4"/></filter>
         <filter id="ca${i}" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
       </defs>
-      <circle r="${c.len + 4}" fill="#fff" filter="url(#ca${i})"/>
+      <circle r="${c.len - 2}" fill="#fff" opacity=".7" filter="url(#ca${i})"/>
       <g filter="url(#cs${i})">${petals}${inner}<circle r="${c.wid * 0.7 + 1.5}" fill="${c.c1}"/><circle r="${c.wid * 0.35}" fill="#fff" opacity=".6"/></g>
     </svg>`;
   }
@@ -1738,11 +1739,12 @@ void main(){
     b.querySelector(".chakra-name").textContent = ZONES[i];
     b.addEventListener("click", e => {
       e.stopPropagation();
-      if (BODY.zone === i) { nextStep(); return; }          // a second click on the chosen one continues
       BODY.zone = i; BODY.t0 = performance.now(); BODY.ty = 0;
       document.querySelectorAll(".chakra").forEach((d, j) => d.classList.toggle("sel", j === i));
       $("needColor").classList.remove("on");
       Sound.tick && Sound.tick(i / (ZONES.length - 1));
+      // one click chooses and moves on (a short beat so its colour and name are seen)
+      clearTimeout(BODY.goTm); BODY.goTm = setTimeout(() => { if (cur().key === "body" && BODY.zone === i) nextStep(); }, 650);
     });
     $("chakras").appendChild(b);
   });
