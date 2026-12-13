@@ -1821,7 +1821,7 @@ void main(){
     $(cur().q).classList.remove("on");
     $("bodyLabel").classList.remove("on"); BODY.ty = 0;   // the body choice is kept if you come back to it
     hideHello();
-    G.moved = 0; G.warned = 0; $("needColor").classList.remove("on");
+    G.moved = 0; G.warned = 0; G.firstMove = 0; $("needColor").classList.remove("on");
     // a question you already answered keeps its answer: hovering only starts changing it once you
     // clearly wander around again (so passing through it on the way back, or forward again, changes nothing)
     G.lock = G.answered && G.answered.has(i) ? 320 : 0;
@@ -1832,7 +1832,7 @@ void main(){
   }
   function runGuide() {
     HELLO.shown = false; setTimeout(showHello, 1200);
-    resetGuide(); G.bgPicked = false; G.ready = false; G.moved = 0;   // questions wait for the welcome note
+    resetGuide(); G.bgPicked = false; G.ready = false; G.moved = 0; G.firstMove = 0;   // questions wait for the welcome note
     stepEffects();
   }
   // the questions begin 4 seconds after the welcome note has been fully written
@@ -1844,11 +1844,13 @@ void main(){
   let lastNav = 0;
   const navOK = () => { const n = performance.now(); if (n - lastNav < 450) return false; lastNav = n; return true; };
   let COLOR_PICKED = false;
+  // explored = about two seconds of hovering around the page (a little movement, not a lot)
+  const hasExplored = () => (G.moved || 0) > 601 || (G.firstMove && performance.now() - G.firstMove >= 2000 && (G.moved || 0) > 60);
   function nextStep() {
     if (!G.ready || !navOK()) return;
     // every question: if they click before exploring (moving around the page), stay and ask them to search
     const done = G.answered && G.answered.has(G.step);   // already answered before → no reminder needed
-    if (cur().key === "body" ? BODY.zone < 0 : (!done && ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED)))) {        // no colour chosen yet → stay, and say so
+    if (cur().key === "body" ? BODY.zone < 0 : (!done && (!hasExplored() || (cur().key === "color" && !COLOR_PICKED)))) {        // no colour chosen yet → stay, and say so
       const n = $("needColor"); n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 2500);
       return;
@@ -1950,13 +1952,17 @@ void main(){
     const x = e.clientX + 16 + w > innerWidth - 8 ? e.clientX - 16 - w : e.clientX + 16;   // flip near the right edge
     tip.style.transform = `translate(${x}px, ${e.clientY + 18}px)`;
     // not over a button; and on the colour page only once you've moved around to see the colours change
-    if (G.ready && cur()) G.moved = (G.moved || 0) + Math.hypot(e.movementX || 0, e.movementY || 0);
+    if (G.ready && cur()) {
+      const d = Math.hypot(e.movementX || 0, e.movementY || 0);
+      if (d > 0 && !G.firstMove) G.firstMove = performance.now();
+      G.moved = (G.moved || 0) + d;
+    }
     // after one reminder, a little wandering is enough: the line goes and they can continue
     if (G.warned) {
       G.warned += Math.hypot(e.movementX || 0, e.movementY || 0);
       if (G.warned > 40) { G.warned = 0; G.moved = Math.max(G.moved || 0, 601); $("needColor").classList.remove("on"); }
     }
-    const explored = (G.moved || 0) > 600;          // "Click when you’re done" only once they have explored
+    const explored = hasExplored();          // "Click when you’re done" only once they have explored
     $("doneTip").classList.toggle("live", !e.target.closest("button") && explored);
   });
   document.addEventListener("pointerleave", () => $("doneTip").classList.remove("live"));
