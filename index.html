@@ -1825,6 +1825,17 @@ void main(){
     // a question you already answered keeps its answer: hovering only starts changing it once you
     // clearly wander around again (so passing through it on the way back, or forward again, changes nothing)
     G.lock = G.answered && G.answered.has(i) ? 320 : 0;
+    if (i > 0 && i < G.step) {
+      // going back: every question after the one you return to starts fresh again
+      // (e.g. back to the shape → the size returns to the original size)
+      const PARAMS = { size: ["scale"], speed: ["gentle", "spin"] };
+      STEPS.forEach((st, j) => {
+        if (j <= i) return;
+        (PARAMS[st.key] || []).forEach(k => setVal(k, DEFAULTS[k]));
+        if (st.key === "body") { BODY.zone = -1; document.querySelectorAll(".chakra").forEach(d => d.classList.remove("sel")); }
+        if (G.answered) G.answered.delete(j);
+      });
+    }
     if (i === 0 && G.step > 0) {
       // back to the very first question: the shape folds back into the original ball, at its original size
       // and pace (your colour stays); the later questions start fresh
