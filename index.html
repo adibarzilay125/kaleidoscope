@@ -1876,17 +1876,23 @@ void main(){
     const grey = GREY[k] ? 0.3 : 1, R = RING[r];
     const [o2, o3] = HARMONY[Math.floor(n2 * HARMONY.length)];
     let hb, s1, s2, s3, L1, L2, L3;
-    if (kind > 0.82) {                      // vivid
-      hb = n1 * 360; s1 = 80; s2 = 90; s3 = 85;
-      L1 = 14 + 8 * n3; L2 = 34 + 8 * n4; L3 = 52 + 8 * n5;
-    } else if (kind < 0.1) {                // softer, around a deep core (still clear on white)
-      hb = HUES[k] + (n1 - 0.5) * 60; s1 = 30 * grey; s2 = 30 * grey; s3 = 25 * grey;
-      L1 = 10 + 6 * n3; L2 = 44 + 8 * n4; L3 = 64 + 6 * n5;
-    } else {                                // heavy & dark, but with a lit accent
-      hb = HUES[k] + (n1 - 0.5) * 40;
-      const depth = r / (RINGS - 1);        // further out = a little lighter overall
-      s1 = (35 + 25 * n3) * grey; s2 = (55 + 25 * n4) * grey; s3 = (50 + 30 * n5) * grey;
+    // ~35% heavy · ~25% dark jewels · ~28% bright & glowing · ~12% softer — more dark than light, but wide
+    if (kind < 0.35) {                      // heavy & dark: blood, rust, bile, bruise, ash … with a lit accent
+      hb = HUES[k] + (n1 - 0.5) * 90;
+      const depth = r / (RINGS - 1);
+      s1 = (30 + 40 * n3) * grey; s2 = (45 + 45 * n4) * grey; s3 = (45 + 50 * n5) * grey;
       L1 = 4 + 6 * depth + 4 * n3; L2 = 20 + 10 * depth + 6 * n4; L3 = 38 + 14 * depth + 8 * n5;
+    } else if (kind < 0.6) {                // dark jewels: deep, saturated, any hue
+      hb = h + (n1 - 0.5) * 140;
+      s1 = 70 + 25 * n3; s2 = 80 + 20 * n4; s3 = 75 + 25 * n5;
+      L1 = 7 + 6 * n3; L2 = 24 + 8 * n4; L3 = 40 + 10 * n5;
+    } else if (kind < 0.88) {               // bright & glowing, like the beginning — still with a darker core
+      hb = n1 * 360;
+      s1 = 85 + 15 * n3; s2 = 95 + 5 * n4; s3 = 90 + 10 * n5;
+      L1 = 24 + 10 * n3; L2 = 46 + 8 * n4; L3 = 58 + 8 * n5;
+    } else {                                // softer, around a deep core (still clear on white)
+      hb = h + (n1 - 0.5) * 120; s1 = 35 * grey; s2 = 40 * grey; s3 = 35 * grey;
+      L1 = 10 + 6 * n3; L2 = 44 + 8 * n4; L3 = 64 + 6 * n5;
     }
     set("c1", hsl2hex(hb, s1, L1));
     set("c2", hsl2hex(hb + o2, s2, L2));
