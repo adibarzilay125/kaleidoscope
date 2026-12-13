@@ -1818,7 +1818,7 @@ void main(){
     $(cur().q).classList.remove("on");
     $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     hideHello();
-    G.moved = 0; $("needColor").classList.remove("on");
+    G.moved = 0; G.warned = 0; $("needColor").classList.remove("on");
     G.step = i; G.t = 0.5;
     stepEffects();
     clearTimeout(G.tm);
@@ -1842,8 +1842,8 @@ void main(){
     if (!G.ready || !navOK()) return;
     // every question: if they click before exploring (moving around the page), stay and ask them to search
     if (cur().key === "body" ? BODY.zone < 0 : ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED))) {        // no colour chosen yet → stay, and say so
-      const n = $("needColor"); n.classList.add("on");
-      clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 3500);
+      const n = $("needColor"); n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
+      clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 2500);
       return;
     }
     $("needColor").classList.remove("on");
@@ -1943,6 +1943,11 @@ void main(){
     tip.style.transform = `translate(${x}px, ${e.clientY + 18}px)`;
     // not over a button; and on the colour page only once you've moved around to see the colours change
     if (G.ready && cur()) G.moved = (G.moved || 0) + Math.hypot(e.movementX || 0, e.movementY || 0);
+    // after one reminder, a little wandering is enough: the line goes and they can continue
+    if (G.warned) {
+      G.warned += Math.hypot(e.movementX || 0, e.movementY || 0);
+      if (G.warned > 40) { G.warned = 0; G.moved = Math.max(G.moved || 0, 601); $("needColor").classList.remove("on"); }
+    }
     const explored = (G.moved || 0) > 600;          // "Click when you’re done" only once they have explored
     $("doneTip").classList.toggle("live", !e.target.closest("button") && explored);
   });
