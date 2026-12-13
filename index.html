@@ -309,8 +309,31 @@
   #needColor { font-size: max(8px, calc(9.5 * min(1px, 0.06614vw))); top: calc(100% * 0.875 + max(24px, 30 * min(1px, 0.06614vw))); }
   #needColor.on { opacity: .75; }
   /* body question: six small lotus marks scattered on the page, head at the top … whole body at the bottom */
-  #chakras { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .9s ease; }
-  body.onbody #chakras { opacity: 1; }
+  #chakras { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  /* the marks come up slowly, one after another, and then float gently in place */
+  .chakra { opacity: 0; transition: opacity 2.2s ease; animation: chakraFloat 7s ease-in-out infinite alternate; }
+  body.onbody .chakra { opacity: 1; }
+  body.onbody .chakra:nth-child(1) { transition-delay: .6s; }
+  body.onbody .chakra:nth-child(2) { transition-delay: 1.3s; }
+  body.onbody .chakra:nth-child(3) { transition-delay: 2.0s; }
+  body.onbody .chakra:nth-child(4) { transition-delay: 2.7s; }
+  body.onbody .chakra:nth-child(5) { transition-delay: 3.4s; }
+  body.onbody .chakra:nth-child(6) { transition-delay: 4.1s; }
+  body:not(.onbody) .chakra { transition-duration: .6s; transition-delay: 0s; }
+  /* once one is chosen: everything else fades away, the chosen mark stays a few seconds on its own */
+  body.bodypicked .chakra:not(.sel) { opacity: 0 !important; pointer-events: none !important; transition: opacity 1s ease 0s !important; }
+  body.bodypicked .gq, body.bodypicked #doneTip, body.bodypicked #needColor { opacity: 0 !important; transition: opacity 1s ease !important; }
+  .chakra:nth-child(2) { animation-duration: 8.5s; animation-delay: -2s; }
+  .chakra:nth-child(3) { animation-duration: 6.4s; animation-delay: -4s; }
+  .chakra:nth-child(4) { animation-duration: 9.2s; animation-delay: -1s; }
+  .chakra:nth-child(5) { animation-duration: 7.6s; animation-delay: -5s; }
+  .chakra:nth-child(6) { animation-duration: 8s; animation-delay: -3s; }
+  @keyframes chakraFloat {
+    0%   { translate: 0 0; }
+    33%  { translate: 5px -7px; }
+    66%  { translate: -4px -3px; }
+    100% { translate: 3px 6px; }
+  }
   body.onbody #chakras .chakra { pointer-events: auto; }
   .chakra::before { content: ""; position: absolute; inset: -14px; }   /* small mark, comfortable to click */
   .chakra { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer;
@@ -1743,8 +1766,13 @@ void main(){
       document.querySelectorAll(".chakra").forEach((d, j) => d.classList.toggle("sel", j === i));
       $("needColor").classList.remove("on");
       Sound.tick && Sound.tick(i / (ZONES.length - 1));
-      // one click chooses and moves on (a short beat so its colour and name are seen)
-      clearTimeout(BODY.goTm); BODY.goTm = setTimeout(() => { if (cur().key === "body" && BODY.zone === i) nextStep(); }, 650);
+      // one click chooses: the rest fades away, the chosen mark stays alone for a few seconds, then we move on
+      if (document.body.classList.contains("bodypicked")) return;
+      document.body.classList.add("bodypicked");
+      clearTimeout(BODY.goTm); BODY.goTm = setTimeout(() => {
+        if (cur().key === "body" && BODY.zone === i) { lastNav = 0; nextStep(); }
+        document.body.classList.remove("bodypicked");
+      }, 3200);
     });
     $("chakras").appendChild(b);
   });
@@ -1901,6 +1929,7 @@ void main(){
   // body areas → last question, questions → previous question, first question → home
   $("stepBack").addEventListener("click", e => {
     e.stopPropagation();
+    clearTimeout(BODY.goTm); document.body.classList.remove("bodypicked");
     const B = document.body.classList;
     if (B.contains("done")) { hideEndCard(); stopBreathing(); B.remove("inhale"); return; }
     if (B.contains("inhale")) { stopBreathing(); B.remove("inhale"); openCard(chosenPart); return; }
@@ -1964,6 +1993,7 @@ void main(){
   window.addEventListener("click", e => {
     if (!document.body.classList.contains("guided") || document.body.classList.contains("breathe")) return;
     if (e.target.closest("#shot") || $("shot").classList.contains("show")) return;   // looking at the capture
+    if (document.body.classList.contains("bodypicked")) return;                    // the chosen mark is having its moment
     if (G.ready && !e.target.closest("button")) nextStep();
   });
   // small "Click when you're done" tip that follows the pointer while a question is waiting
