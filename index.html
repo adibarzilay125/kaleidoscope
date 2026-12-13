@@ -218,8 +218,8 @@
   @keyframes glowSweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
   /* back to the previous question — Figma 110:193 "undo 1": x 91, y 80 on the 1512 frame (icon scaled like the text) */
   /* top menu — Figma 122:56: undo at the far left, music rings at the far right, both 52px in from the edges */
-  #stepBack { position: fixed; left: calc(52 * min(1px, 0.06614vw)); top: calc(38 * min(1px, 0.06614vw));
-    width: max(16px, calc(21.2 * min(1px, 0.06614vw))); height: max(16px, calc(21.2 * min(1px, 0.06614vw)));
+  #stepBack { position: fixed; left: calc(30 * min(1px, 0.06614vw)); top: calc(28 * min(1px, 0.06614vw));
+    width: max(13px, calc(16 * min(1px, 0.06614vw))); height: max(13px, calc(16 * min(1px, 0.06614vw)));
     border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); opacity: 0; pointer-events: none;
     transition: opacity .6s ease, color .35s ease; }
   #stepBack svg { width: 100%; height: 100%; display: block; }
@@ -229,8 +229,8 @@
   #backBtn { display: none !important; }   /* one back button for every stage now */
   /* music — Figma 110:193 "image 23": 30px rings at the top right (centre 83px from the right edge, y 97).
      The rings ripple while music plays; a click stops both the music and the motion. */
-  #musicBtn { position: fixed; right: calc(51.5 * min(1px, 0.06614vw)); top: calc(37 * min(1px, 0.06614vw));
-    width: max(18px, calc(24.5 * min(1px, 0.06614vw))); height: max(18px, calc(24.5 * min(1px, 0.06614vw)));
+  #musicBtn { position: fixed; right: calc(30 * min(1px, 0.06614vw)); top: calc(27 * min(1px, 0.06614vw));
+    width: max(14px, calc(18 * min(1px, 0.06614vw))); height: max(14px, calc(18 * min(1px, 0.06614vw)));
     border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); opacity: 0; pointer-events: none;
     transition: opacity .6s ease, color .35s ease; }
   body:not(.intro) #musicBtn { opacity: 1; pointer-events: auto; }
