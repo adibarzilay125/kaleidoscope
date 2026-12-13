@@ -311,9 +311,9 @@
   /* tip beside the pointer while a question waits for you */
   /* body question: the name of the area floats beside the shape, which moves to that height and breathes in its rhythm */
   /* Skip — Figma 122:56: bottom right, only while the opening sentences play */
-  #skipBtn { position: fixed; right: calc(52 * min(1px, 0.06614vw)); bottom: calc(52 * min(1px, 0.06614vw)); z-index: 6;
+  #skipBtn { position: fixed; right: calc(30 * min(1px, 0.06614vw)); bottom: calc(27 * min(1px, 0.06614vw)); z-index: 6;   /* same margins as the music rings above it */
     border: 0; background: none; padding: 0; cursor: pointer; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300;
-    font-size: max(9px, calc(12.0 * min(1px, 0.06614vw))); letter-spacing: .04em; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .8s ease, color .35s ease; }
+    font-size: max(8px, calc(10 * min(1px, 0.06614vw))); letter-spacing: .04em; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .8s ease, color .35s ease; }
   body.welcoming #skipBtn { opacity: 1; pointer-events: auto; transition-delay: 1s, 0s; }
   #skipBtn:hover, #skipBtn:focus-visible { color: var(--ink-dim); outline: none; }
   /* shown when someone clicks on the colour question without choosing a colour */
