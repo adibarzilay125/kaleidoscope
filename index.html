@@ -344,14 +344,17 @@
     animation: chakraTurn 40s linear infinite; }
   .chakra:nth-child(even) svg { animation-direction: reverse; }
   @keyframes chakraTurn { to { rotate: 360deg; } }
-  .chakra:hover svg, .chakra:focus-visible svg { transform: scale(1.15); }
+  /* hover: a glow of the mark's own colour lights up behind it */
+  .chakra:hover svg, .chakra:focus-visible svg { transform: scale(1.15);
+    filter: drop-shadow(0 0 6px var(--cc)) drop-shadow(0 0 16px var(--cc)) drop-shadow(0 0 28px rgba(255,255,255,.9)); }
   .chakra.sel svg { transform: scale(1.4); filter: drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 14px var(--cc)); }
   .chakra:focus-visible { outline: none; }
   .chakra .chakra-name { position: absolute; top: calc(100% + max(6px, 10 * min(1px, 0.06614vw))); left: 50%; white-space: nowrap; transform: translateX(-50%);
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
     letter-spacing: .04em; color: var(--ink); opacity: 0; transition: opacity .6s ease; pointer-events: none;
     text-shadow: 0 0 .5px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.8), 0 0 6px rgba(255,255,255,.7), 0 0 14px rgba(255,255,255,.5); }
-  .chakra:hover .chakra-name, .chakra:focus-visible .chakra-name, .chakra.sel .chakra-name { opacity: 1; }
+  .chakra .chakra-name { opacity: .85; font-size: max(7.5px, calc(9 * min(1px, 0.06614vw))) !important; }   /* the names are always there, small */
+  .chakra:hover .chakra-name, .chakra.sel .chakra-name { opacity: 1; }
   #bodyLabel { display: none !important; }
   #bodyLabel { position: fixed; left: 0; top: 0; margin: 0; pointer-events: none; z-index: 6; white-space: nowrap;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
