@@ -305,6 +305,7 @@
   #needColor { position: fixed; left: 50%; top: calc(100% * 0.875 + max(28px, 34 * min(1px, 0.06614vw))); transform: translateX(-50%); margin: 0;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
     letter-spacing: .04em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .6s ease; z-index: 6; }
+  #needColor { font-size: max(8px, calc(9.5 * min(1px, 0.06614vw))); top: calc(100% * 0.875 + max(24px, 30 * min(1px, 0.06614vw))); }
   #needColor.on { opacity: .75; }
   #bodyLabel { position: fixed; left: 0; top: 0; margin: 0; pointer-events: none; z-index: 6; white-space: nowrap;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw)));
@@ -444,7 +445,7 @@
   <p id="q2" class="gq glowtxt">Now let it take form. If this feeling had a shape, what would it look like ?</p>
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
-  <p id="needColor" class="glass" aria-live="polite">Search for your color before we continue</p>
+  <p id="needColor" class="glass" aria-live="polite">Search before continuing</p>
   <p id="bodyLabel" class="glass" aria-live="polite"></p>
   <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
   <button id="stepBack" type="button" title="Back" aria-label="Back to the previous question">
@@ -1728,7 +1729,7 @@ void main(){
     $(cur().q).classList.remove("on");
     $("bodyLabel").classList.remove("on"); BODY.zone = -1; BODY.ty = 0;
     hideHello();
-    G.moved = 0;
+    G.moved = 0; $("needColor").classList.remove("on");
     G.step = i; G.t = 0.5;
     stepEffects();
     clearTimeout(G.tm);
@@ -1750,7 +1751,8 @@ void main(){
   let COLOR_PICKED = false;
   function nextStep() {
     if (!G.ready || !navOK()) return;
-    if (cur().key === "color" && (!COLOR_PICKED || (G.moved || 0) < 600)) {   // must really search first        // no colour chosen yet → stay, and say so
+    // every question: if they click before exploring (moving around the page), stay and ask them to search
+    if ((G.moved || 0) < 600 || (cur().key === "color" && !COLOR_PICKED)) {        // no colour chosen yet → stay, and say so
       const n = $("needColor"); n.classList.add("on");
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 3500);
       return;
@@ -1851,8 +1853,8 @@ void main(){
     const x = e.clientX + 16 + w > innerWidth - 8 ? e.clientX - 16 - w : e.clientX + 16;   // flip near the right edge
     tip.style.transform = `translate(${x}px, ${e.clientY + 18}px)`;
     // not over a button; and on the colour page only once you've moved around to see the colours change
-    if (G.ready && cur() && cur().key === "color") G.moved = (G.moved || 0) + Math.hypot(e.movementX || 0, e.movementY || 0);
-    const explored = !(cur() && cur().key === "color") || (G.moved || 0) > 600;
+    if (G.ready && cur()) G.moved = (G.moved || 0) + Math.hypot(e.movementX || 0, e.movementY || 0);
+    const explored = (G.moved || 0) > 600;          // "Click when you’re done" only once they have explored
     $("doneTip").classList.toggle("live", !e.target.closest("button") && explored);
   });
   document.addEventListener("pointerleave", () => $("doneTip").classList.remove("live"));
