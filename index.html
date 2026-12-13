@@ -1387,12 +1387,23 @@ void main(){
     CARD.tm.forEach(clearTimeout); CARD.tm = [];
     p.classList.remove("show"); rd.classList.remove("show");
     const say = (fill) => { g.textContent = ""; fill(g); p.classList.add("show"); };
-    // 1 · "This is your feeling" — 2 · the chosen body area woven into the invitation — then "I'm ready"
-    CARD.tm.push(setTimeout(() => say(el => el.append("This is your feeling")), 1300));
-    CARD.tm.push(setTimeout(() => p.classList.remove("show"), 5000));
-    CARD.tm.push(setTimeout(() => say(el => el.append("You gave it a color, a shape, a size and a pace.", document.createElement("br"),
-      `Now let’s breathe into your ${(part || "whole body").toLowerCase()}, and watch it change with you.`)), 6200));
-    CARD.tm.push(setTimeout(() => rd.classList.add("show"), 8200));
+    // one sentence per page, each fading in and out:
+    // This is your feeling → You gave it… → We are going to breathe now → Let's breathe into your <area>… → I'm ready
+    const area = (part || "whole body").toLowerCase();
+    const LINES = [
+      "This is your feeling",
+      "You gave it a color, a shape, a size and a pace.",
+      "We are going to breathe now",
+      `Let’s breathe into your ${area}, and watch it change with you.`,
+    ];
+    const SHOW = 3700, GAP = 1200;
+    let at = 1300;
+    LINES.forEach((line, i) => {
+      CARD.tm.push(setTimeout(() => say(el => el.append(line)), at));
+      if (i < LINES.length - 1) CARD.tm.push(setTimeout(() => p.classList.remove("show"), at + SHOW));
+      at += SHOW + GAP;
+    });
+    CARD.tm.push(setTimeout(() => rd.classList.add("show"), at - SHOW - GAP + 2000));
     document.body.classList.add("card");
     $("step3").setAttribute("aria-hidden", "false");
     // (silent until the practice starts)
