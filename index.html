@@ -243,6 +243,20 @@
   #capBtn:hover, #capBtn:focus-visible { color: var(--ink-dim); outline: none; }
   body:not(.intro):not(.inhale) #capBtn { opacity: 1; pointer-events: auto; }
   #capBtn { display: none !important; }   /* removed from the menu */
+  /* readability: every text carries a soft white light behind its letters — invisible on the white page,
+     it only shows when a big dark shape slides underneath */
+  .gq, .glass, #doneTip, #needColor, .chakra-name, #bodyLabel, .hello-f, #step4, #ready, #skipBtn, #step5 p {
+    text-shadow: 0 0 1px #fff, 0 0 3px #fff, 0 0 6px rgba(255,255,255,.95), 0 0 12px rgba(255,255,255,.9),
+                 0 0 20px rgba(255,255,255,.8), 0 0 32px rgba(255,255,255,.6) !important; }
+  body.dark .gq, body.dark .glass, body.dark #doneTip, body.dark #needColor, body.dark .chakra-name, body.dark #step4 { text-shadow: none !important; }
+  /* …plus a soft cloud of white light behind each line of text (again: invisible on white, a lit patch over dark) */
+  .glass { position: relative; display: inline-block; }
+  .gq::before, #doneTip::before, #needColor::before, .chakra-name::before, .glass::before {
+    content: ""; position: absolute; inset: -0.6em -1.4em; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,255,255,.92), rgba(255,255,255,.75) 55%, rgba(255,255,255,0));
+    filter: blur(6px); border-radius: 50%; }
+  .chakra-name::before, #doneTip::before { inset: -1em -1.2em; background: radial-gradient(closest-side, #fff, rgba(255,255,255,.9) 60%, rgba(255,255,255,0)); }
+  body.dark .gq::before, body.dark #doneTip::before, body.dark #needColor::before, body.dark .chakra-name::before, body.dark .glass::before { display: none; }
   #capFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .5s ease; }
   #capFlash.on { opacity: .55; transition: none; }
   #musicBtn:hover { color: var(--ink-dim); }
