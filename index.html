@@ -862,10 +862,32 @@ uniform float seg2, segK, nb2;
 // designed forms: up to 6 elements inside one mirror-wedge — (distance from centre, angle across the wedge 0…1,
 // size, drawn-out along the ray) — so every form is truly different, yet all share the same soft language
 uniform vec4 EA[6]; uniform vec4 EB[6]; uniform float fmA, fmB, fkA, fkB;
-float formField(vec2 q, vec4 E[6], float sg){
+// (two copies that read the uniforms directly — no arrays passed into functions, which some browsers (Safari) get wrong)
+float formA(vec2 q, float sg){
   float f = 0.0, hw = 3.14159265 / sg;
   for(int i = 0; i < 6; i++){
-    vec4 e = E[i];
+    vec4 e = EA[i];
+    if(e.z <= 0.0) continue;
+    float k = float(i);
+    float dist = e.x * (1.0 + 0.07*motion*sin(T*0.7 + k*1.3));                 // constant, gentle motion
+    float wob = (e.y > 0.02 && e.y < 0.98) ? 0.12*motion*sin(T*0.5 + k*2.1) : 0.0;
+    float ang = clamp((e.y + wob) * hw, 0.0, hw);
+    vec2 c = dist * vec2(cos(ang), sin(ang));
+    // every element is soft and generous: small dots and thin rays are widened into soft blooms, never sharp specks
+    float rad = sqrt(e.z*e.z + 0.085*0.085) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    float sw2 = 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
+    vec2 v = q - c;
+    vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
+    float al = dot(v, dir) / max(sw2, 0.45), ac = dot(v, vec2(-dir.y, dir.x));
+    float d2 = (al*al + ac*ac) / (rad*rad);
+    f += 2.0 / (d2 + 0.6);                                                     // a very soft field: no hard cores — everything melts
+  }
+  return f;
+}
+float formB(vec2 q, float sg){
+  float f = 0.0, hw = 3.14159265 / sg;
+  for(int i = 0; i < 6; i++){
+    vec4 e = EB[i];
     if(e.z <= 0.0) continue;
     float k = float(i);
     float dist = e.x * (1.0 + 0.07*motion*sin(T*0.7 + k*1.3));                 // constant, gentle motion
@@ -964,11 +986,11 @@ void main(){
   }
   // two arrangements of blobs (two seeds) blended, so a new arrangement melts in instead of jumping
   // the form you are on; the previous form melts out as ONE whole (its symmetry, arrangement and blobs together)
-  float f = fmA > 0.5 ? formField(q, EA, seg) * fkA : blobs(q, seed, nb) * 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
+  float f = fmA > 0.5 ? formA(q, seg) * fkA : blobs(q, seed, nb) * 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
   if(segK > 0.001){                       // the old symmetry dissolves into the new one — no snapping, no new lines
     vec2 qo = foldN(uv, seg2);
     if(warp > 0.001){ vec2 wq = qo*2.2; qo += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5); }
-    f = mix(f, fmB > 0.5 ? formField(qo, EB, seg2) * fkB : blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
+    f = mix(f, fmB > 0.5 ? formB(qo, seg2) * fkB : blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
   }
   vec4 tunnel = vec4(0.0);
   if(dive > 0.001){   // endless copies of YOUR shape, nested inside and around it — your own shape stays on top, untouched
@@ -992,7 +1014,7 @@ void main(){
         vec2 wq = q2*2.2;
         q2 += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5);
       }
-      float f2 = fmA > 0.5 ? formField(q2, EA, seg) : blobs(q2, seed, nb);
+      float f2 = fmA > 0.5 ? formA(q2, seg) : blobs(q2, seed, nb);
       if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
@@ -1239,7 +1261,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797277155";
+  const BUILD = "b-1797278055";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1430,7 +1452,7 @@ void main(){
   stage.addEventListener("dblclick", () => { if (!locked() && performance.now() - startedAt > 700) newShape(); });
   stage.addEventListener("wheel", e => {
     e.preventDefault();
-    if (intro || locked()) return;
+    if (intro || locked() || document.body.classList.contains("guided")) return;   // in the questions the wheel steps through the forms instead
     stage._acc = (stage._acc || 0) + e.deltaY;
     if (Math.abs(stage._acc) > 60) {
       setVal("segments", Math.max(2, Math.min(24, S.segments + (stage._acc > 0 ? -1 : 1))));
@@ -2537,6 +2559,29 @@ void main(){
   }
   let BG = { off: 180, sat: 40, light: 90, seed: 0 };
   function newBackdrop() { /* the palettes are fixed now — nothing random */ }
+
+  // on the shape question you can also step through ALL the forms one by one: scroll, or the ← → keys
+  function stepForm(dir) {
+    if (!G.ready || !document.body.classList.contains("guided") || document.body.classList.contains("breathe") || cur().key !== "shape") return false;
+    const n = FORMS.length, fi = (((S.form == null ? 0 : S.form) + dir) % n + n) % n;
+    S.orb = 0; S.form = fi; setVal("segments", FORMS[fi].seg);
+    G.lock = 160; G.moved = Math.max(G.moved || 0, 601);       // the mouse doesn't take it straight back
+    const c = $("needColor"); c.textContent = `Form ${fi + 1} / ${n}`;
+    c.style.top = ($(cur().q).getBoundingClientRect().bottom + 14) + "px"; c.classList.add("on");
+    clearTimeout(c._tm); c._tm = setTimeout(() => c.classList.remove("on"), 1400);
+    return true;
+  }
+  let wheelAcc = 0;
+  window.addEventListener("wheel", e => {
+    wheelAcc += e.deltaY + e.deltaX;
+    if (Math.abs(wheelAcc) < 60) return;
+    if (stepForm(wheelAcc > 0 ? 1 : -1)) e.preventDefault();
+    wheelAcc = 0;
+  }, { passive: false });
+  window.addEventListener("keydown", e => {
+    if ((e.key === "ArrowRight" || e.key === "ArrowDown") && stepForm(1)) e.preventDefault();
+    if ((e.key === "ArrowLeft" || e.key === "ArrowUp") && stepForm(-1)) e.preventDefault();
+  });
 
   // hover anywhere on the page → this step's value
   let lastGT = -1;
