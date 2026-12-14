@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797287983";
+  const BUILD = "b-1797288105";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2477,7 +2477,7 @@ void main(){
       // the very first time, on the colour question: invite the hand to move, until the colours have visibly changed
       if (cur().key === "color" && !G.colorSeen) {
         // stays until the colours have really been explored (a good wander and a few seconds), then invites the click
-        if ((G.moved || 0) > 1200 && G.firstMove && performance.now() - G.firstMove > 3000) G.colorSeen = true; else label = "Move your mouse to choose a color";
+        if (G.firstMove && performance.now() - G.firstMove > 4000) G.colorSeen = true; else label = "Move your mouse to choose a color";   // first this, then after a few seconds "Click when you're ready"
       }
       if (cur().key === "speed") {
         const u = e.clientX / innerWidth;
