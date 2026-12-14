@@ -966,10 +966,10 @@ void main(){
   // a divine aura: the edge of the shape turns into white light, which spills out around it
   // and is set off by the faintest grey falloff, so the light reads even on the white page
   // the very outer fringe of the shape catches the light (its colours stay)
-  vec3 auraC = mix(glow, vec3(1.0), 0.3);   // the light around the shape is the chosen halo colour, like around the ball
+  vec3 auraC = mix(glow, vec3(1.0), 0.6);   // the light around the shape is the chosen halo colour, like around the ball
   col = mix(col, auraC, (1.0 - smoothstep(0.12, 0.2, f)) * (1.0 - circ) * auraK * 0.6 * (1.0 - dive));
   O = vec4(col * halo, halo);   // transparent outside the shape: the page paints the paper colour
-  float aura = smoothstep(0.045, 0.13, f) * (1.0 - halo) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
+  float aura = smoothstep(0.075, 0.14, f) * (1.0 - halo) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
   O = vec4(O.rgb + auraC * aura * (1.0 - O.a), O.a + aura * (1.0 - O.a));
   float shade0 = smoothstep(0.02, 0.05, f) * (1.0 - smoothstep(0.05, 0.11, f)) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
   O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
@@ -1034,7 +1034,7 @@ void main(){
     let r = Math.sqrt(rs[Math.floor(rs.length * 0.97)]) / MS * 4;      // in shape units (zoom 4 → view spans ±2)
     gl.uniform1f(U.circ, CIRC.v); gl.uniform1f(U.auraK, 1);
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
-    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, r / NORM.ref));
+    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, 1.3 * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
     let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
@@ -1105,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797253692";
+  const BUILD = "b-1797253935";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2407,18 +2407,18 @@ void main(){
       const r = (k) => hsh(cell * 13 + k * 101 + 7);                    // fixed per-cell values (0…1)
       if (cell !== G.shapeCell) { G.shapeCell = cell; NORM.air = 0; }   // how much this cell's form had to be opened up (see measureShape)
       S.seed = 3 + r(1) * 95;
-      setVal("segments", Math.round(2 + 14 * (0.5 * u + 0.5 * r(2))));
+      setVal("segments", Math.round(6 + 6 * (0.5 * u + 0.5 * r(2))));   // a family of forms: 6–12 petals
       // airy, not heavy: fewer blobs, kept apart, so every form has open space and light through it — no solid stains
-      setVal("blobs", Math.round(4 + 4 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));   // fuller: more pieces
-      setVal("spread", +(0.3 + 0.5 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));   // closer together
-      setVal("sizeMix", +(0.9 + 1.1 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));   // fuller, rounder blobs
+      setVal("blobs", Math.round(4 + 2 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));   // fuller: more pieces
+      setVal("spread", +(0.4 + 0.3 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));   // closer together
+      setVal("sizeMix", +(1.0 + 0.6 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));   // fuller, rounder blobs
       setVal("twist", 0);   // no spirals — the form simply floats
-      setVal("stretch", +(r(7) > 0.8 ? 0.5 * r(8) : 0.04 * r(8)).toFixed(2));   // rarely drawn into rays
-      setVal("warp", +(r(9) > 0.82 ? 0.6 * r(10) : 0.06 * r(10)).toFixed(2));
+      setVal("stretch", +(0.04 * r(8)).toFixed(2));   // rarely drawn into rays
+      setVal("warp", +(0.08 * r(10)).toFixed(2));
       setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
-      setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
+      setVal("softness", +(0.9 + 0.4 * r(11)).toFixed(2));
       // about half the cells are angular: triangles, squares, pentagons, hexagons — crisp, not only round
-      const angular = r(12) > 0.93;   // mostly round, full forms; a few with soft corners
+      const angular = false;   // mostly round, full forms; a few with soft corners
       setVal("sharp", angular ? +(0.35 + 0.3 * r(13)).toFixed(2) : 0);
       setVal("sides", [3, 3, 4, 4, 5, 6][Math.floor(r(14) * 6)]);
       if (angular) {   // angular forms fill up fastest — keep them light: few, well-separated, drawn-out pieces
