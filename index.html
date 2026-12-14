@@ -425,7 +425,7 @@
   /* the opening page: one abstract ink form across the whole page, in and out of focus */
   #landing { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; background: #fff;
     opacity: 0;
-    transition: opacity 1.3s ease 2.4s; }   /* first it gathers into the ball, then it hands over to it */
+    transition: opacity 1.6s ease 4.2s; }   /* first it gathers into the ball, then it hands over to it */
   body.intro #landing { opacity: 1; transition: opacity 1.6s ease; }
   #dot { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; will-change: transform;
     opacity: 0; transition: opacity .4s; direction: ltr; }
@@ -1100,7 +1100,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797248002";
+  const BUILD = "b-1797248095";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1155,6 +1155,7 @@ void main(){
   float w = mix(1.0, 1.5, smoothstep(0.2, 0.8, focus));
   float ink = smoothstep(0.55 - w, 0.55 + w*0.7, f);
   ink *= mix(1.0, 0.7, smoothstep(0.6, 0.95, focus));
+  ink *= smoothstep(-0.05, 0.9, f);   // away from the form the page stays pure white
   vec3 blue = vec3(0.47, 0.64, 1.0);
   vec3 col = mix(vec3(1.0), blue, ink);
   // a white light inside every blue joint — like the ball we start from
@@ -1181,8 +1182,8 @@ void main(){
     (function frame(now) {
       requestAnimationFrame(frame);
       const on = document.body.classList.contains("intro");
-      if (!on) { if (!hiddenSince) hiddenSince = now; if (now - hiddenSince > 4200) return; } else hiddenSince = 0;   // stop drawing once it has faded away
-      const gather = on ? 0 : Math.min(1, (now - hiddenSince) / 2600);
+      if (!on) { if (!hiddenSince) hiddenSince = now; if (now - hiddenSince > 6500) return; } else hiddenSince = 0;   // stop drawing once it has faded away
+      const gather = on ? 0 : Math.min(1, (now - hiddenSince) / 4500);   // a slow gathering into the ball
       const k = 0.3;   // it is all soft — a small render, stretched, is light for the computer and blurs it further
       const w = Math.round(innerWidth * k), hh = Math.round(innerHeight * k);
       if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
@@ -1204,7 +1205,7 @@ void main(){
     // the process starts from a plain, bright white circle…
     CIRC.t = 1; CIRC.rate = 0.05;
     ["c1", "c2", "c3"].forEach(k => { setVal(k, "#FFFFFF"); $(k).value = "#FFFFFF"; });
-    setTimeout(runGuide, 900);
+    setTimeout(runGuide, 6500);           // the form gathers into the ball (~4.5s), then two quiet seconds before the words
   }
 
   stage.addEventListener("pointermove", e => {
