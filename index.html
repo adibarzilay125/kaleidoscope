@@ -997,7 +997,7 @@ void main(){
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
       w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
-      vec4 c = shade(f2 * K) * w;
+      vec4 c = shade(f2 * K) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
   }
@@ -1046,6 +1046,7 @@ void main(){
   tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a) * gm, tunnel.a + (1.0 - tunnel.a) * gm);
   if(dive > 0.001){
     // your own shape, exactly as you made it, simply breathing — only the page behind it fills with its halo colour
+    O *= mix(1.0, smoothstep(0.3, 0.85, f), smoothstep(0.0, 0.5, dive));   // your shape too: clear and dominant, its glow no longer floods the page
     O = O + tunnel * (1.0 - O.a) * smoothstep(0.0, 0.35, dive);   // behind your shape: more and more copies of it, on its halo colour
     // a still point of light at the very centre to rest the eyes on: soft, round, slowly swelling with the breath
     float pr = length(p0);
@@ -1236,7 +1237,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797272035";
+  const BUILD = "b-1797272389";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
