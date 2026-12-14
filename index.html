@@ -862,7 +862,7 @@ uniform float seg2, segK, nb2;
 // designed forms: up to 6 elements inside one mirror-wedge — (distance from centre, angle across the wedge 0…1,
 // size, drawn-out along the ray) — so every form is truly different, yet all share the same soft language
 // elements + their strength (negative = a soft hollow)
-uniform vec4 EA[8]; uniform vec4 EB[8]; uniform float WA[8]; uniform float WB[8]; uniform float fmA, fmB, fkA, fkB;
+uniform vec4 EA[8]; uniform vec4 EB[8]; uniform float WA[8]; uniform float WB[8]; uniform float fmA, fmB, fkA, fkB, fR;   // fR: maps the form's own size onto the colour ball's
 // (two copies that read the uniforms directly — no arrays passed into functions, which some browsers (Safari) get wrong)
 float formA(vec2 q, float sg){
   // every element is a small copy of the colour ball itself — the same field, so the same colours, the same blur
@@ -951,17 +951,16 @@ float blobs(vec2 q, float sd, float nbs){
   return f * (1.0 + 1.6*stretch) * (1.0 + split*1.1);   // keep the opened petals full-bodied   // stretched blobs are thinner: give them back their body
 }
 
-vec4 shade(float f){
+vec4 shade(float f, float fcIn){
   // exactly the colouring of the shape you chose (same bands, same soft edge), so the tunnel IS that shape
   float sw = max(0.0, soft - 1.0);
-  float fc = mix(f*0.6, f, fmA);
+  float fc = fmA > 0.5 ? fcIn : f*0.6;
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), 0.3 * (1.0 - fmA));
-  { vec3 colF = mix(c3, c2, smoothstep(0.25, 2.2, fc)); colF = mix(colF, c1, smoothstep(2.6, 7.0, fc));
-    col = mix(col, colF, fmA); halo = mix(halo, smoothstep(0.015, 0.42, f), fmA); }
+  halo = mix(halo, smoothstep(0.015, 0.42, f), fmA);
   // (no white fringe inside the breathing tunnel: there the colours stay exactly as chosen)
   col = mix(col, mix(glow, vec3(1.0), 0.6), (1.0 - smoothstep(0.1, 0.35, f)) * (1.0 - fmA));
   return vec4(col * halo, halo);
@@ -1022,7 +1021,8 @@ void main(){
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
       w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
-      vec4 c = shade(f2 * K) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
+      float rb2 = length(u2) * fR; float fcB = 0.33*0.055/(rb2*rb2 + 0.002) * mix(0.8, 1.2, smoothstep(0.3, 3.0, f2));
+      vec4 c = shade(f2 * K, fcB) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
   }
@@ -1046,15 +1046,18 @@ void main(){
   // all turn into the inner colour, so for the kaleidoscope the colour scale is stretched over the form
   float bl = max(circ, fmA);   // the forms share the ball's colour law exactly
   float fc = mix(f*0.6, f, bl);
+  // forms: the colours are the colour ball's own — all of them, in the same order and proportions — laid
+  // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
+  // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fc = 0.33*0.055/(rbb*rbb + 0.002) * mix(0.8, 1.2, smoothstep(0.3, 3.0, f)); }
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   // forms: the body of every part is your chosen colour (outer → middle), fully there; the deep tone only at the heart
-  vec3 colF = mix(c3, c2, smoothstep(0.25, 2.2, fc));
-  colF = mix(colF, c1, smoothstep(2.6, 7.0, fc));
-  col = mix(col, colF, fmA);
   float haloF = smoothstep(0.015, 0.42, f);
+  // like the glowing circles on the opening page: every part carries a soft light inside it
+  col = mix(col, vec3(1.0), 0.16 * smoothstep(0.8, 9.0, f) * fmA);
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), (1.0 - bl) * 0.3);
   halo = mix(halo, haloF, fmA);
@@ -1108,7 +1111,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2","EA","EB","WA","WB","fmA","fmB","fkA","fkB"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2","EA","EB","WA","WB","fmA","fmB","fkA","fkB","fR"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 128, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
@@ -1145,6 +1148,7 @@ void main(){
     gl.uniform1f(U.circ, CIRC.v); gl.uniform1f(U.auraK, 1); gl.uniform1f(U.T, t);
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
     // measured as it is right now (moving blobs and all), so every shape always fills exactly the same outline
+    if (r > 0.02) NORM.rawR = r;
     if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 2.1 : 1.7) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
@@ -1273,7 +1277,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797280062";
+  const BUILD = "b-1797283710";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1542,6 +1546,8 @@ void main(){
       const wpack = (i) => { const a = new Float32Array(8), F = FORMS[i]; if (F) F.e.forEach((e, j) => a[j] = e[4] ?? 1); return a; };
       const cnt = (i) => Math.max(1, FORMS[i].e.filter(e => (e[4] ?? 1) > 0 && (e[4] ?? 1) < 1.5).length);
       const fa = TR.cur[3], fb = TR.old[3];
+      NORM.rawRs = NORM.rawRs ? NORM.rawRs + ((NORM.rawR || NORM.rawRs) - NORM.rawRs) * 0.15 : (NORM.rawR || 0.5);
+      gl.uniform1f(U.fR, 0.75 * (NORM.ref || 0.5) / Math.max(NORM.rawRs, 0.05));   // the ball's bands spread a little wider over the form
       gl.uniform1f(U.fmA, fa >= 0 ? 1 : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 : 0);
       if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1fv(U.WA, wpack(fa)); gl.uniform1f(U.fkA, FORM_GAIN); }
       if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1fv(U.WB, wpack(fb)); gl.uniform1f(U.fkB, FORM_GAIN); } }
