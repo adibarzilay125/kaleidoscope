@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797288354";
+  const BUILD = "b-1797288455";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2312,6 +2312,8 @@ void main(){
     $("bodyLabel").classList.remove("on"); BODY.ty = 0;   // the body choice is kept if you come back to it
     hideHello();
     G.moved = 0; G.warned = 0; G.firstMove = 0; $("needColor").classList.remove("on");
+    // the moment a new step opens, the tip by the mouse starts over with its invitation
+    $("doneTip").textContent = STEPS[i] && STEPS[i].key === "color" && !G.colorSeen ? "Move your mouse to choose a color" : "Move your mouse to explore";
     // a question you already answered keeps its answer: hovering only starts changing it once you
     // clearly wander around again (so passing through it on the way back, or forward again, changes nothing)
     G.lock = G.answered && G.answered.has(i) ? 320 : 0;
