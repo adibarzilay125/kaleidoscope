@@ -259,7 +259,7 @@
   .gq::before, #doneTip::before, #needColor::before, .chakra-name::before, .glass::before {
     content: ""; position: absolute; inset: -0.6em -1.4em; z-index: -1; pointer-events: none;
     background: radial-gradient(closest-side, rgba(255,255,255,.92), rgba(255,255,255,.75) 55%, rgba(255,255,255,0));
-    filter: blur(6px); border-radius: 50%; }
+    border-radius: 50%; }   /* (no blur filter: the gradient is soft already, and a filter here made every frame heavy) */
   .chakra-name::before, #doneTip::before { inset: -1em -1.2em; background: radial-gradient(closest-side, #fff, rgba(255,255,255,.9) 60%, rgba(255,255,255,0)); }
   body.dark .gq::before, body.dark #doneTip::before, body.dark #needColor::before, body.dark .chakra-name::before, body.dark .glass::before { display: none; }
   #capFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .5s ease; }
@@ -1054,7 +1054,7 @@ void main(){
 
   // ---------- sizing ----------
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.5 : 2);
+    const dpr = 1;   // the shapes are soft: rendering at screen pixels (not retina) is 4× lighter and looks the same
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
@@ -1100,7 +1100,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797248937";
+  const BUILD = "b-1797249026";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1187,10 +1187,11 @@ void main(){
     const t0 = performance.now(); let hiddenSince = 0;
     (function frame(now) {
       requestAnimationFrame(frame);
+      if (now - (frame.last || 0) < 30) return; frame.last = now;   // ~30 frames a second is plenty for such slow motion
       const on = document.body.classList.contains("intro");
       if (!on) { if (!hiddenSince) hiddenSince = now; if (now - hiddenSince > 6500) return; } else hiddenSince = 0;   // stop drawing once it has faded away
       const gather = on ? 0 : Math.min(1, (now - hiddenSince) / 4500);   // a slow gathering into the ball
-      const k = 1;   // full resolution (CSS pixels): fine threads stay smooth, no pixels and no flicker
+      const k = 0.55;   // soft anyway: about half resolution, smoothly stretched — light for the computer, still no pixels
       const w = Math.round(innerWidth * k), hh = Math.round(innerHeight * k);
       if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
       g.viewport(0, 0, w, hh);
@@ -1391,7 +1392,7 @@ void main(){
           if (++NORM.frame % 4 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed, S.sharp, S.sides].join()))
             NORM.due = [now + 350, now + 1100, now + 1900];
           if (NORM.needRef) return true;
-          if (NORM.frame % 12 === 0) return true;          // and keep checking, so it can never drift bigger
+          if (NORM.frame % 40 === 0) return true;          // and keep checking (rarely — each check makes the GPU wait), so it can never drift bigger
           if (NORM.due && NORM.due.length && now >= NORM.due[0]) { NORM.due.shift(); return true; }
           return false;
         })()) {
@@ -1411,7 +1412,7 @@ void main(){
     HZ.v += (1 - HZ.v) * (1 - Math.pow(0.15, dt));   // room for the welcome note
     gl.uniform1f(U.zoom, flt.zoom * NORM.f * HZ.v / BODY.k); gl.uniform1f(U.nz, NORM.f); gl.uniform1f(U.auraK, 1);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!document.body.classList.contains("intro")) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);   // hidden under the opening page: skip the work
     const pc = smooth.c.paper;
     document.documentElement.style.backgroundColor = `rgb(${pc.map(v => Math.round(v * 255)).join(",")})`;
     // text glow uses the shape's colours, pushed to vivid (like the reference); white parts borrow the halo hue
@@ -1423,7 +1424,12 @@ void main(){
       return `hsl(${Math.round(h * 60 + 360) % 360}, 92%, 60%)`;
     };
     const rs = document.documentElement.style;
-    rs.setProperty("--g1", vivid(smooth.c.glow)); rs.setProperty("--g2", vivid(smooth.c.c2, smooth.c.glow)); rs.setProperty("--g3", vivid(smooth.c.c3, smooth.c.glow));
+    // only touch the page styles when the colours really changed — setting them every frame repaints all the glowing text
+    const gk = vivid(smooth.c.glow) + vivid(smooth.c.c2, smooth.c.glow) + vivid(smooth.c.c3, smooth.c.glow);
+    if (gk !== loop.gk && (now - (loop.gt || 0) > 120)) {
+      loop.gk = gk; loop.gt = now;
+      rs.setProperty("--g1", vivid(smooth.c.glow)); rs.setProperty("--g2", vivid(smooth.c.c2, smooth.c.glow)); rs.setProperty("--g3", vivid(smooth.c.c3, smooth.c.glow));
+    }
     if (document.body.classList.contains("guided")) guideFrame();
     Sound.setTempo(S.speed);
     Sound.update(Math.abs(rotVel) / 90 + Math.abs(S.spin) / 40 + (mouse.speed || 0) * mouse.str + S.drift * 0.6 + S.speed * 0.15 + mouse.pulse, paused);
