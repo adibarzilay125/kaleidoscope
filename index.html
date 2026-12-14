@@ -1100,7 +1100,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797247162";
+  const BUILD = "b-1797248002";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1133,19 +1133,26 @@ vec2 node(float i){ return node0(i) * (1.0 - gk(i)); }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*R) / min(R.x, R.y) * 1.25 + M*0.06*(1.0 - G);
   // melt it: the whole form is warped like liquid, so no line stays straight (calming as it gathers)
-  uv += 0.28*(1.0 - 0.75*G)*vec2(n2(uv*1.3 + T*0.05) - 0.5, n2(uv*1.3 + 9.1 - T*0.04) - 0.5);
+  // dissolve it: a deep, layered liquid warp — the structure is only felt, never drawn
+  vec2 wq = uv;
+  for(int o = 0; o < 3; o++){
+    float fo = float(o);
+    wq += (0.55/(1.0 + fo*0.9))*(1.0 - 0.85*G)*vec2(n2(wq*(0.9 + fo*0.8) + T*0.04 + fo*3.1) - 0.5,
+                                                   n2(wq*(0.9 + fo*0.8) + 9.1 - T*0.035 + fo*5.7) - 0.5);
+  }
+  uv = mix(wq, uv, G*0.6);
   float f = 0.0;
   for(int k = 0; k < 6; k++){
     float i = float(k);
     vec2 a = node(i), b = node(mod(i + 1.0, 6.0)), c = node(mod(i + 3.0, 6.0));
-    float r = (0.11 + 0.09*h(vec2(i, 3.0))) * (1.0 - 0.35*G);
+    float r = (0.16 + 0.12*h(vec2(i, 3.0))) * (1.0 - 0.45*G);
     vec2 q = uv - a;
     f += exp(-dot(q, q) / (r*r));                       // the round joints
     float d1 = seg(uv, a, b), d2 = seg(uv, a, c);
-    f += 0.7*exp(-d1*d1/0.006) + 0.25*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.004);   // wide, soft strands between them
+    f += 0.55*exp(-d1*d1/0.02) + 0.2*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.015);   // wide, soft strands between them
   }
   float focus = n2(uv*1.1 + vec2(T*0.03, -T*0.02));
-  float w = mix(0.75, 1.1, smoothstep(0.2, 0.8, focus));
+  float w = mix(1.0, 1.5, smoothstep(0.2, 0.8, focus));
   float ink = smoothstep(0.55 - w, 0.55 + w*0.7, f);
   ink *= mix(1.0, 0.7, smoothstep(0.6, 0.95, focus));
   vec3 blue = vec3(0.47, 0.64, 1.0);
@@ -1154,7 +1161,7 @@ void main(){
   for(int k = 0; k < 6; k++){
     float i = float(k);
     vec2 q = uv - node(i); float d2 = dot(q, q);
-    float r = (0.05 + 0.03*h(vec2(i, 3.0))) * (1.0 + 0.6*G);
+    float r = (0.07 + 0.04*h(vec2(i, 3.0))) * (1.0 + 0.4*G);
     col = mix(col, vec3(1.0), exp(-d2/(r*r)));
   }
   gl_FragColor = vec4(col, 1.0);
