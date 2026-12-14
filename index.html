@@ -520,7 +520,6 @@
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
   <div id="chakras" aria-label="Where does it sit in your body"></div>
-  <div id="paceHints" aria-hidden="true"><span>slow</span><span>fast</span></div>
   <p id="needColor" class="glass" aria-live="polite">Search before continuing</p>
   <p id="bodyLabel" class="glass" aria-live="polite"></p>
   <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
@@ -615,7 +614,7 @@
     paper: "#FFFFFF", c1: "#FFFFFF", c2: "#FFFFFF", c3: "#FFFFFF", glow: "#78A8FF",
     showText: false, label: "Soft Color Harmonies", textSize: 26, textColor: "#111111",
     mouseForce: 1, spin: 5, scale: 0.6, gentle: 0.64,
-    stretch: 0, sizeMix: 1, motion: 1, twist: 0, warp: 0, drift: 0
+    stretch: 0, sizeMix: 1, motion: 1, twist: 0, warp: 0, drift: 0, sharp: 0, sides: 4
   };
 
   const PRESETS = [
@@ -814,6 +813,8 @@ uniform float dive;    // breathing show: 0 = calm, 1 = the kaleidoscope keeps b
 uniform float split;   // 0 = one shape in the middle, 1 = parted to the two sides of the page
 uniform float stretch, sizeMix, motion, twist, warp;
 uniform float nz;     // the shape's size correction — the ball ignores it, so it never jumps
+uniform float sharp;  // 0 = soft round blobs … 1 = crisp polygons (triangles, squares, pentagons…)
+uniform float sides;  // corners of those polygons
 uniform float auraK;  // 1 = white aura around the shape (0 while measuring its size)
 uniform float circ;   // 1 = plain glowing circle (start of the guided steps), 0 = full kaleidoscope
 uniform vec3 glow;    // colour of the halo around the ball
@@ -850,7 +851,17 @@ float blobs(vec2 q, float sd){
       v = vec2(dot(v, dir)*(1.0 - 0.8*stretch), dot(v, vec2(-dir.y, dir.x)));
     }
     float d = length(v);
-    f += rad*rad/(d*d + 0.002);
+    if(sharp > 0.001){
+      // regular polygon "distance": the same blob, but with corners — and a steeper fall-off for crisper edges
+      float n = max(3.0, sides), seg = 6.2831853 / n;
+      float a = atan(v.y, v.x) + hs(k+2., sd)*6.28 + T*0.1*(hs(k+6., sd) - 0.5);
+      float dp = d * cos(mod(a, seg) - seg*0.5) / cos(seg*0.5);
+      d = mix(d, dp, sharp);
+      float e = 1.0 + 1.6*sharp;
+      f += pow(rad*rad/(d*d + 0.002), e) * (1.0 + 0.5*sharp);
+    } else {
+      f += rad*rad/(d*d + 0.002);
+    }
   }
   return f * (1.0 + 1.6*stretch) * (1.0 + split*1.1);   // keep the opened petals full-bodied   // stretched blobs are thinner: give them back their body
 }
@@ -973,7 +984,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 96, NORM = { f: 1, target: 1, frame: 0, ref: 0.42 };
@@ -1033,7 +1044,7 @@ void main(){
   // smoothed values so slider/preset changes glide instead of jumping
   // continuous params glide toward their targets; "drift" makes them wander on their own
   const SM = { spread: [0, 1, .25], softness: [0.4, 2, .3], stretch: [0, 0.9, .3], sizeMix: [0, 2, .5],
-    motion: [0, 3, .6], twist: [-4, 4, 1.2], warp: [0, 1, .3] };
+    motion: [0, 3, .6], twist: [-4, 4, 1.2], warp: [0, 1, .3], sharp: [0, 1, 0] };
   const smooth = { c: {} };
   Object.keys(SM).forEach((k, i) => { smooth[k] = S[k]; SM[k].push(0.07 + (i * 0.037) % 0.11, i * 1.7); });
   ["paper","c1","c2","c3","glow"].forEach(k => smooth.c[k] = hex(S[k]));
@@ -1175,7 +1186,8 @@ void main(){
     gl.uniform1f(U.nb, S.blobs);
     gl.uniform1f(U.spread, smooth.spread);
     gl.uniform1f(U.soft, smooth.softness);
-    ["stretch","sizeMix","motion","twist","warp"].forEach(k => gl.uniform1f(U[k], smooth[k]));
+    ["stretch","sizeMix","motion","twist","warp","sharp"].forEach(k => gl.uniform1f(U[k], smooth[k]));
+    gl.uniform1f(U.sides, S.sides);
     // circle ⇄ kaleidoscope blend glides slowly, so the shape builds itself bit by bit
     CIRC.v += (CIRC.t - CIRC.v) * (1 - Math.pow(CIRC.rate, dt));
     if (Math.abs(CIRC.t - CIRC.v) < 0.004) CIRC.v = CIRC.t;   // settle exactly (no leftover traces of the old shape)
@@ -1241,7 +1253,7 @@ void main(){
     // form reaches, and the zoom compensates — only the size question (S.scale) really changes the size
     if (document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur().key === "shape" && (() => {
           // the shape glides to its new form over ~1s, so measure once it has settled (and once more to be sure)
-          if (++NORM.frame % 4 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed].join()))
+          if (++NORM.frame % 4 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed, S.sharp, S.sides].join()))
             NORM.due = [now + 350, now + 1100, now + 1900];
           if (NORM.needRef) return true;
           if (NORM.frame % 12 === 0) return true;          // and keep checking, so it can never drift bigger
@@ -1902,7 +1914,7 @@ void main(){
     if (i > 0 && i < G.step) {
       // going back: every question after the one you return to starts fresh again
       // (e.g. back to the shape → the size returns to the original size)
-      const PARAMS = { size: ["scale"], speed: ["gentle", "spin"] };
+      const PARAMS = { size: ["scale"], speed: ["gentle", "spin"] };   // (shape params incl. sharp/sides stay with the shape step)
       STEPS.forEach((st, j) => {
         if (j <= i) return;
         (PARAMS[st.key] || []).forEach(k => setVal(k, DEFAULTS[k]));
@@ -2206,6 +2218,11 @@ void main(){
       setVal("warp", +(r(9) > 0.6 ? 0.85 * r(10) : 0.1 * r(10)).toFixed(2));
       setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
       setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
+      // about half the cells are angular: triangles, squares, pentagons, hexagons — crisp, not only round
+      const angular = r(12) > 0.48;
+      setVal("sharp", angular ? +(0.65 + 0.35 * r(13)).toFixed(2) : 0);
+      setVal("sides", [3, 3, 4, 4, 5, 6][Math.floor(r(14) * 6)]);
+      if (angular) setVal("softness", +(0.45 + 0.35 * r(11)).toFixed(2));   // crisper edge for the angular ones
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
