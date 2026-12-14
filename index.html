@@ -137,9 +137,9 @@
   #step3 .p1 { opacity: 0; transition: opacity 1.1s ease; }
   #step3 .p1.show { opacity: 1; }
   #ready { opacity: 0; pointer-events: none; transition: opacity 1s ease, color .35s ease;
-    position: fixed; right: calc(52 * min(1px, 0.06614vw)); bottom: calc(52 * min(1px, 0.06614vw)); margin: 0 !important; z-index: 6; }
+    position: fixed; right: calc(30 * min(1px, 0.06614vw)); bottom: calc(27 * min(1px, 0.06614vw)); margin: 0 !important; z-index: 6; }   /* exactly where Skip sits */
   body.card #ready.show { opacity: 1; pointer-events: auto; }
-  #ready { font-family: "Fraunces", "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(12.0 * min(1px, 0.06614vw))); letter-spacing: .04em; }
+  #ready { font-family: "Fraunces", "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(8px, calc(10 * min(1px, 0.06614vw))); letter-spacing: .04em; }   /* the same size as Skip */
   #question { display: none !important; }   /* no title at the top any more */
   body.card #step2 { opacity: 0 !important; pointer-events: none !important; transition-delay: 0s; }
 
@@ -830,10 +830,11 @@ uniform vec4 oA, oB, oC; // outer lobes (N, radius, width, amount) · second lob
 float orbital(vec2 p){
   float r = length(p), a = atan(p.x, p.y) + 0.12*sin(T*0.35);   // a = 0 points straight up; it sways gently
   float br = 1.0 + 0.09*sin(T*0.9);                                // and breathes: lobes swell out and draw back in
-  float f = oA.w * pow(abs(cos(oA.x*a)), 2.0) * exp(-pow((r - oA.y*br)/oA.z, 2.0));
-  f += oB.w * pow(abs(cos(oB.x*a + oC.x)), 2.0) * exp(-pow((r - oB.y*br)/oB.z, 2.0));
-  f += oC.y * pow(abs(cos(a)), 3.0) * exp(-pow((r - 0.24*br)/0.07, 2.0));                     // a small inner pair
-  f += oC.z * 4.0 * pow(abs(cos(2.0*a)), 2.0) * exp(-pow((r - 0.07)/0.035, 2.0));                 // tiny dots at the heart
+  a += 0.08*sin(T*0.5 + r*3.0);                                    // a slow, liquid twist that never stops
+  float f = oA.w * pow(abs(cos(oA.x*a)), 1.6) * exp(-pow((r - oA.y*br)/(oA.z*1.35), 2.0));
+  f += oB.w * pow(abs(cos(oB.x*a + oC.x)), 1.6) * exp(-pow((r - oB.y*br)/(oB.z*1.35), 2.0));
+  f += oC.y * 0.8 * pow(abs(cos(a)), 2.0) * exp(-pow((r - 0.24*br)/0.12, 2.0));                // a soft inner pair
+  f += oC.z * 1.6 * exp(-r*r/0.012);                                                             // a soft glow at the heart (no hard dots)
   f *= mix(1.0, smoothstep(0.0, 0.09, abs(p.y)), oC.w);                                           // the quiet gap across the middle
   // a wide, soft cloud around the lobes, so their edge melts out gently like a blurred photograph
   float tail = 0.45 * (0.4 + 0.6*pow(abs(cos(oA.x*a)), 2.0)) * exp(-pow(r/(oA.y + oA.z*1.8), 2.0));
@@ -853,6 +854,14 @@ float vnoise(vec2 p){
   return mix(mix(hn(i), hn(i + vec2(1,0)), u.x), mix(hn(i + vec2(0,1)), hn(i + vec2(1,1)), u.x), u.y);
 }
 float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 3; i++){ v += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
+uniform float seg2, segK;   // the previous number of segments, still melting out (so a change never snaps)
+vec2 foldN(vec2 uv, float n){
+  float s = 6.28318/n;
+  float r = length(uv);
+  float a = atan(uv.y, uv.x) - rot + twist*r;
+  a = mod(a, s); a = abs(a - s*0.5);
+  return r*vec2(cos(a), sin(a));
+}
 vec2 fold(vec2 uv){
   float s = 6.28318/seg;
   float r = length(uv);
@@ -926,6 +935,11 @@ void main(){
   // two arrangements of blobs (two seeds) blended, so a new arrangement melts in instead of jumping
   float f = blobs(q, seed);
   if(seedK > 0.001) f = mix(f, blobs(q, seed2), seedK);
+  if(segK > 0.001){                       // the old symmetry dissolves into the new one — no snapping, no new lines
+    vec2 qo = foldN(uv, seg2);
+    if(warp > 0.001){ vec2 wq = qo*2.2; qo += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5); }
+    f = mix(f, blobs(qo, seed), segK);
+  }
   vec4 tunnel = vec4(0.0);
   if(dive > 0.001){
     // shape within shape within shape: an endless, organic tunnel of the kaleidoscope pulling you in.
@@ -1024,7 +1038,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 128, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
@@ -1093,7 +1107,7 @@ void main(){
   let paused = false, t = 0, last = performance.now();
   let intro = true, startedAt = 0;
   const BRM = { v: 0 };
-  const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 };
+  const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
   // once you press "Let's breathe" the shape is final: no more mouse / drag / wheel changes
   const locked = () => document.body.classList.contains("breathe") || document.body.classList.contains("guided");
@@ -1127,7 +1141,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797255466";
+  const BUILD = "b-1797255670";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1379,7 +1393,9 @@ void main(){
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(U.R, canvas.width, canvas.height);
     gl.uniform1f(U.T, t);
-    gl.uniform1f(U.seg, S.segments);
+    if (S.segments !== SEGX.cur) { SEGX.prev = SEGX.cur === undefined ? S.segments : SEGX.cur; SEGX.cur = S.segments; SEGX.k = 1; }
+    SEGX.k *= Math.pow(0.04, dt);                       // ~1 s melt from the old symmetry into the new
+    gl.uniform1f(U.seg, S.segments); gl.uniform1f(U.seg2, SEGX.prev || S.segments); gl.uniform1f(U.segK, SEGX.k);
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
     gl.uniform1f(U.nb, S.blobs);
     gl.uniform1f(U.spread, smooth.spread);
@@ -2451,10 +2467,10 @@ void main(){
       setVal("spread", +(0.25 + 0.7 * r(4)).toFixed(2));   // closer together
       setVal("sizeMix", +(0.4 + 1.6 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));   // fuller, rounder blobs
       setVal("twist", 0);   // no spirals — the form simply floats
-      setVal("stretch", +(r(7) > 0.7 ? 0.45 * r(8) : 0.04 * r(8)).toFixed(2));   // rarely drawn into rays
-      setVal("warp", +(r(9) > 0.75 ? 0.5 * r(10) : 0.06 * r(10)).toFixed(2));
-      setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
-      setVal("softness", +(0.8 + 0.6 * r(11)).toFixed(2));
+      setVal("stretch", +(r(7) > 0.72 ? 0.3 + 0.25 * r(8) : 0.05 * r(8)).toFixed(2));   // some forms sharpen into pointed petals   // rarely drawn into rays
+      setVal("warp", +(0.08 * r(10)).toFixed(2));
+      setVal("motion", +(1.0 + 0.8 * wave(TAU * u * 1.5 + v)).toFixed(2));   // always moving
+      setVal("softness", 1.1);   // the same blur for every form, all the time
       // about half the cells are angular: triangles, squares, pentagons, hexagons — crisp, not only round
       const angular = false;
       // a second family, from the references: orbital clouds (two lobes, cloverleaves), stars with round tips,
@@ -2480,7 +2496,6 @@ void main(){
         S.oB = [o.oB[0], o.oB[1] * v3, o.oB[2] * v2, o.oB[3]];
         S.oC = [o.oC[0], o.oC[1] * (0.7 + 0.6 * r(20)), o.oC[2], o.oC[3]];
         setVal("blobs", 2); setVal("spread", 0.5); setVal("stretch", 0); setVal("warp", 0);   // the blob layer underneath stays calm
-        setVal("softness", +(0.9 + 0.3 * r(11)).toFixed(2));
         NORM.sig = "";   // re-measure the size right away
       }   // mostly round, full forms; a few with soft corners
       setVal("sharp", angular ? +(0.35 + 0.3 * r(13)).toFixed(2) : 0);
