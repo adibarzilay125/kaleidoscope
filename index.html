@@ -865,7 +865,7 @@ uniform float seg2, segK, nb2;
 uniform vec4 EA[8]; uniform vec4 EB[8]; uniform float WA[8]; uniform float WB[8]; uniform float fmA, fmB, fkA, fkB;
 // (two copies that read the uniforms directly — no arrays passed into functions, which some browsers (Safari) get wrong)
 float formA(vec2 q, float sg){
-  float f = 0.0, hw = 3.14159265 / sg;
+  float f = 0.0, hol = 0.0, hw = 3.14159265 / sg;
   for(int i = 0; i < 8; i++){
     vec4 e = EA[i]; float wt = WA[i];
     if(e.z <= 0.0) continue;
@@ -883,12 +883,13 @@ float formA(vec2 q, float sg){
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
     float al = dot(v, dir) / max(sw2, fine ? 0.1 : 0.45), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);                // soft bodies melt; fine lines stay delicate
+    float g = fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);          // soft bodies melt; fine lines stay delicate
+    if(g >= 0.0) f += g; else hol -= g;                                        // hollows are kept apart, to soften the form gently
   }
-  return max(f, 0.0);
+  return f / (1.0 + 1.2 * hol);   // a hollow only fades the form softly — never a hard-edged hole
 }
 float formB(vec2 q, float sg){
-  float f = 0.0, hw = 3.14159265 / sg;
+  float f = 0.0, hol = 0.0, hw = 3.14159265 / sg;
   for(int i = 0; i < 8; i++){
     vec4 e = EB[i]; float wt = WB[i];
     if(e.z <= 0.0) continue;
@@ -906,9 +907,10 @@ float formB(vec2 q, float sg){
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
     float al = dot(v, dir) / max(sw2, fine ? 0.1 : 0.45), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);                // soft bodies melt; fine lines stay delicate
+    float g = fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);          // soft bodies melt; fine lines stay delicate
+    if(g >= 0.0) f += g; else hol -= g;                                        // hollows are kept apart, to soften the form gently
   }
-  return max(f, 0.0);
+  return f / (1.0 + 1.2 * hol);   // a hollow only fades the form softly — never a hard-edged hole
 }   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
 vec2 foldN(vec2 uv, float n){
   float s = 6.28318/n;
@@ -1268,7 +1270,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797278864";
+  const BUILD = "b-1797279057";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
