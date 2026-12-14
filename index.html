@@ -1049,7 +1049,8 @@ void main(){
   // forms: the colours are the colour ball's own — all of them, in the same order and proportions — laid
   // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
   // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
-  if(fmA > 0.5){ float rbb = length(uv) * fR; fc = 0.33*0.055/(rbb*rbb + 0.002) * mix(0.8, 1.2, smoothstep(0.3, 3.0, f)); }
+  float fBall = 0.0;
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = fBall * mix(0.8, 1.2, smoothstep(0.3, 3.0, f)); }
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
@@ -1060,7 +1061,8 @@ void main(){
   col = mix(col, vec3(1.0), 0.16 * smoothstep(0.8, 9.0, f) * fmA);
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), (1.0 - bl) * 0.3);
-  halo = mix(halo, haloF, fmA);
+  // behind every form: the colour ball's own wide, soft halo — the form sits in its glow
+  halo = mix(halo, max(haloF, 0.6 * smoothstep(0.02, 0.9, fBall) * (1.0 - dive)), fmA);
   halo *= clearZone;
   // a divine aura: the edge of the shape turns into white light, which spills out around it
   // and is set off by the faintest grey falloff, so the light reads even on the white page
@@ -1277,7 +1279,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797283710";
+  const BUILD = "b-1797284607";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
