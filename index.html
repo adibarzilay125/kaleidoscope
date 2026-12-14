@@ -1127,7 +1127,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797255263";
+  const BUILD = "b-1797255466";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2274,6 +2274,10 @@ void main(){
     // and in the middle, "Click when you’re ready"
     let label = "Click when you’re ready";
     if (G.ready && cur()) {
+      // the very first time, on the colour question: invite the hand to move, until the colours have visibly changed
+      if (cur().key === "color" && !G.colorSeen) {
+        if ((G.moved || 0) > 220) G.colorSeen = true; else label = "Move your mouse to change color";
+      }
       if (cur().key === "speed") {
         const u = e.clientX / innerWidth;
         if (u < 0.36) label = "Slow"; else if (u > 0.64) label = "Fast";
