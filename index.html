@@ -1100,6 +1100,18 @@ void main(){
   window.addEventListener("pointerup", () => dot.classList.remove("down"));
 
 
+  // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
+  const BUILD = "b-1797246810";
+  if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
+    setInterval(async () => {
+      try {
+        const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+        const m = t.match(/const BUILD = "([^"]+)"/);
+        if (m && m[1] !== BUILD) location.reload();
+      } catch (e) {}
+    }, 8000);
+  }
+
   // ---------- the opening page: an abstract ink form across the whole page ----------
   (() => {
     const cv = document.getElementById("landing");
