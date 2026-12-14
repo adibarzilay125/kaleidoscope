@@ -861,12 +861,13 @@ float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 3; i++){ v += a*vn
 uniform float seg2, segK, nb2;
 // designed forms: up to 6 elements inside one mirror-wedge — (distance from centre, angle across the wedge 0…1,
 // size, drawn-out along the ray) — so every form is truly different, yet all share the same soft language
-uniform vec4 EA[6]; uniform vec4 EB[6]; uniform float fmA, fmB, fkA, fkB;
+// elements + their strength (negative = a soft hollow)
+uniform vec4 EA[8]; uniform vec4 EB[8]; uniform float WA[8]; uniform float WB[8]; uniform float fmA, fmB, fkA, fkB;
 // (two copies that read the uniforms directly — no arrays passed into functions, which some browsers (Safari) get wrong)
 float formA(vec2 q, float sg){
   float f = 0.0, hw = 3.14159265 / sg;
-  for(int i = 0; i < 6; i++){
-    vec4 e = EA[i];
+  for(int i = 0; i < 8; i++){
+    vec4 e = EA[i]; float wt = WA[i];
     if(e.z <= 0.0) continue;
     float k = float(i);
     float dist = e.x * (1.0 + 0.07*motion*sin(T*0.7 + k*1.3));                 // constant, gentle motion
@@ -874,20 +875,22 @@ float formA(vec2 q, float sg){
     float ang = clamp((e.y + wob) * hw, 0.0, hw);
     vec2 c = dist * vec2(cos(ang), sin(ang));
     // every element is soft and generous: small dots and thin rays are widened into soft blooms, never sharp specks
-    float rad = sqrt(e.z*e.z + 0.085*0.085) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
-    float sw2 = 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
+    // strength above 2 marks a FINE element (a delicate vein, dot or arc): kept thin and light, not widened
+    bool fine = wt > 1.5; float w2 = fine ? wt - 2.0 : wt;
+    float rad = (fine ? e.z : sqrt(e.z*e.z + 0.085*0.085)) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    float sw2 = fine ? e.w : 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
     vec2 v = q - c;
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
-    float al = dot(v, dir) / max(sw2, 0.45), ac = dot(v, vec2(-dir.y, dir.x));
+    float al = dot(v, dir) / max(sw2, fine ? 0.1 : 0.45), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += 2.0 / (d2 + 0.6);                                                     // a very soft field: no hard cores — everything melts
+    f += fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);                // soft bodies melt; fine lines stay delicate
   }
-  return f;
+  return max(f, 0.0);
 }
 float formB(vec2 q, float sg){
   float f = 0.0, hw = 3.14159265 / sg;
-  for(int i = 0; i < 6; i++){
-    vec4 e = EB[i];
+  for(int i = 0; i < 8; i++){
+    vec4 e = EB[i]; float wt = WB[i];
     if(e.z <= 0.0) continue;
     float k = float(i);
     float dist = e.x * (1.0 + 0.07*motion*sin(T*0.7 + k*1.3));                 // constant, gentle motion
@@ -895,15 +898,17 @@ float formB(vec2 q, float sg){
     float ang = clamp((e.y + wob) * hw, 0.0, hw);
     vec2 c = dist * vec2(cos(ang), sin(ang));
     // every element is soft and generous: small dots and thin rays are widened into soft blooms, never sharp specks
-    float rad = sqrt(e.z*e.z + 0.085*0.085) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
-    float sw2 = 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
+    // strength above 2 marks a FINE element (a delicate vein, dot or arc): kept thin and light, not widened
+    bool fine = wt > 1.5; float w2 = fine ? wt - 2.0 : wt;
+    float rad = (fine ? e.z : sqrt(e.z*e.z + 0.085*0.085)) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    float sw2 = fine ? e.w : 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
     vec2 v = q - c;
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
-    float al = dot(v, dir) / max(sw2, 0.45), ac = dot(v, vec2(-dir.y, dir.x));
+    float al = dot(v, dir) / max(sw2, fine ? 0.1 : 0.45), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += 2.0 / (d2 + 0.6);                                                     // a very soft field: no hard cores — everything melts
+    f += fine ? w2 * 1.2 / (d2 + 0.35) : w2 * 2.0 / (d2 + 0.6);                // soft bodies melt; fine lines stay delicate
   }
-  return f;
+  return max(f, 0.0);
 }   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
 vec2 foldN(vec2 uv, float n){
   float s = 6.28318/n;
@@ -1098,7 +1103,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2","EA","EB","fmA","fmB","fkA","fkB"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2","EA","EB","WA","WB","fmA","fmB","fkA","fkB"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 128, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
@@ -1175,57 +1180,59 @@ void main(){
   // 30 designed forms, each truly its own: [segments, elements] — element = [distance, angle across wedge 0…1, size, drawn-out]
   // strong enough that every form reaches all three of your colours: outer, middle AND the deep core colour
   const FORM_GAIN = 1.7;
+  // 50 richer forms: rings within rings, petals with soft hollows, pairs of fine dots, glowing or hollow hearts —
+  // [segments, elements]; element = [distance, angle across wedge 0…1, size, drawn-out, strength (negative = soft hollow)]
   const FORMS = [
-    [8,  [[0.35, 0, 0.13, 2.2], [0, 0, 0.10, 1]]],                                  // lotus
-    [6,  [[0.40, 0, 0.12, 2.0], [0.30, 1, 0.09, 1.8]]],                             // double lotus
-    [12, [[0.45, 0, 0.06, 1]]],                                                     // ring of pearls
-    [10, [[0.52, 0, 0.06, 1], [0.28, 1, 0.05, 1]]],                                 // two rings of pearls
-    [12, [[0.40, 0, 0.04, 6], [0, 0, 0.09, 1]]],                                    // sunburst
-    [5,  [[0.30, 0, 0.12, 3.0]]],                                                   // five-pointed star
-    [4,  [[0.30, 0, 0.17, 1.3]]],                                                   // quatrefoil
-    [3,  [[0.28, 0, 0.18, 1.1]]],                                                   // trefoil
-    [6,  [[0.25, 0, 0.05, 5], [0.50, 0, 0.07, 1], [0.38, 0.6, 0.04, 1]]],           // snowflake
-    [16, [[0.45, 0, 0.07, 0.4], [0, 0, 0.12, 1]]],                                  // halo ring with a heart
-    [8,  [[0.22, 1, 0.07, 1], [0.40, 0, 0.10, 1.6], [0.56, 1, 0.05, 1]]],           // mandala
-    [14, [[0.42, 0, 0.06, 2.5], [0, 0, 0.17, 1]]],                                  // sunflower
-    [6,  [[0.32, 0.5, 0.09, 1], [0.32, 0, 0.09, 1], [0, 0, 0.06, 1]]],             // honeycomb
-    [5,  [[0.35, 0.5, 0.09, 2.5]]],                                                 // paired petals
-    [3,  [[0.32, 0.5, 0.12, 1.6], [0, 0, 0.08, 1]]],                                // six wings
-    [5,  [[0.40, 0, 0.07, 1], [0.22, 0, 0.10, 2.2], [0.40, 1, 0.05, 1]]],           // star flower
-    [6,  [[0.45, 0, 0.12, 0.35]]],                                                  // ring of arcs
-    [9,  [[0.50, 0, 0.05, 3.5], [0.25, 0, 0.12, 1]]],                               // crown
-    [7,  [[0.50, 0, 0.05, 1], [0.32, 1, 0.05, 1], [0.15, 0, 0.04, 1]]],             // constellation
-    [6,  [[0.32, 0, 0.13, 1.9], [0.12, 1, 0.04, 1], [0.56, 0, 0.03, 1]]],           // flower with stamens
-    [4,  [[0.36, 0.35, 0.10, 1]]],                                                  // open clover
-    [8,  [[0.20, 0, 0.05, 1], [0.36, 0, 0.07, 1], [0.56, 0, 0.09, 1]]],             // growing beads
-    [12, [[0, 0, 0.20, 1], [0.56, 0, 0.04, 1]]],                                    // moon with a ring of stars
-    [3,  [[0.40, 0, 0.06, 4.5], [0.20, 1, 0.09, 1]]],                               // triple spear
-    [10, [[0.30, 0.5, 0.05, 2.5], [0.50, 0, 0.06, 1]]],                             // lace
-    [4,  [[0.38, 0, 0.08, 3], [0.30, 1, 0.12, 1]]],                                 // square flower
-    [18, [[0.42, 0.5, 0.05, 1.8]]],                                                 // wreath
-    [4,  [[0, 0, 0.12, 1], [0.40, 1, 0.09, 0.4]]],                                  // core in four arcs
-    [20, [[0.35, 0, 0.03, 7], [0, 0, 0.10, 1]]],                                    // sea urchin
-    [6,  [[0.20, 0, 0.07, 1.8], [0.38, 1, 0.09, 2], [0.56, 0, 0.08, 1.6]]],         // three layers of petals
-    [7,  [[0.30, 0, 0.12, 2.4], [0.48, 1, 0.05, 1]]],                               // petals with dew
-    [5,  [[0.22, 1, 0.08, 1], [0.42, 0, 0.11, 1.3]]],                               // pentagon bloom
-    [9,  [[0.38, 0.5, 0.06, 2.2], [0, 0, 0.12, 1]]],                                // twin rays round a heart
-    [3,  [[0.36, 0, 0.10, 1], [0.36, 1, 0.06, 1], [0, 0, 0.07, 1]]],                // triangle of pearls
-    [12, [[0.30, 0, 0.05, 3], [0.52, 1, 0.05, 1.5]]],                               // clock
-    [6,  [[0.45, 0, 0.06, 0.5], [0.25, 1, 0.08, 1.4]]],                             // star inside a ring
-    [8,  [[0.48, 0, 0.09, 1.2], [0.24, 0, 0.06, 1.2], [0, 0, 0.08, 1]]],            // compass
-    [4,  [[0.25, 0.5, 0.08, 1.2], [0.48, 0, 0.07, 2.4]]],                           // kite
-    [10, [[0.44, 0, 0.08, 0.45], [0.22, 1, 0.06, 1]]],                              // ring and inner pearls
-    [5,  [[0.42, 0.3, 0.06, 1], [0.25, 0, 0.09, 1.6]]],                             // starfish with dots
-    [16, [[0.40, 0, 0.04, 1], [0.25, 1, 0.04, 1], [0, 0, 0.12, 1]]],                // galaxy
-    [6,  [[0.18, 1, 0.09, 1], [0.42, 0, 0.09, 2.6]]],                               // ice star
-    [3,  [[0.45, 0.5, 0.08, 2.0], [0.22, 0, 0.10, 1.2]]],                           // propeller bloom
-    [11, [[0.36, 0, 0.06, 2.0], [0.52, 0, 0.04, 1]]],                               // dandelion
-    [8,  [[0.30, 0.5, 0.06, 1.2], [0.50, 0.5, 0.05, 2.0]]],                         // octagon lace
-    [4,  [[0.20, 0, 0.10, 1], [0.42, 0, 0.06, 1], [0.42, 1, 0.08, 1.4]]],           // cross of pearls
-    [14, [[0.48, 0.5, 0.04, 2.2], [0.30, 0, 0.05, 1]]],                             // fringe
-    [7,  [[0.16, 0, 0.05, 1], [0.34, 1, 0.08, 1.5], [0.54, 0, 0.06, 1]]],           // woven star
-    [5,  [[0.32, 0, 0.14, 1.4], [0.55, 1, 0.04, 1]]],                               // rose
-    [9,  [[0.26, 1, 0.05, 1], [0.44, 0, 0.08, 1.8], [0, 0, 0.10, 1]]],              // chrysanthemum
+    [7, [[0, 0, 0.093, 1, 1.0], [0.2, 0, 0.057, 1.51, 0.811], [0.384, 0.5, 0.082, 1.882, 1.0], [0.384, 0.5, 0.041, 1.882, -0.6], [0.614, 1, 0.059, 1, 0.773]]],
+    [6, [[0.206, 1, 0.074, 1.599, 0.968], [0.353, 1, 0.099, 2.022, 1.0], [0.508, 0, 0.059, 0.5, 0.804], [0, 0, 0.07, 1, -0.7]]],
+    [10, [[0, 0, 0.105, 1, 1.0], [0.237, 0, 0.064, 1.604, 0.958], [0.425, 0.5, 0.084, 2.568, 1.0], [0.425, 0.5, 0.042, 2.568, -0.6], [0.591, 0, 0.068, 0.5, 0.612]]],
+    [4, [[0.42, 0.32, 0.21, 1.25, 0.85], [0.42, 0.85, 0.19, 1.25, 0.85], [0.21, 0.5, 0.016, 7, 2.8], [0.25, 0.5, 0.022, 1, 3.2], [0.3, 0.2, 0.016, 5, 2.7], [0.08, 1, 0.03, 1, 3.0], [0, 0, 0.05, 1, 1.0]]],
+    [3, [[0, 0, 0.127, 1, 1.0], [0.166, 1, 0.082, 0.981, 0.874], [0.449, 0.5, 0.095, 1.266, 1.0], [0.516, 0.5, 0.066, 2.5, 0.812]]],
+    [11, [[0.169, 0, 0.06, 1.722, 0.804], [0.354, 0, 0.084, 1.233, 1.0], [0, 0, 0.07, 1, -0.7]]],
+    [4, [[0.38, 0.4, 0.22, 1.1, 0.935], [0.47, 0.9, 0.15, 1.4, 0.765], [0.18, 0.4, 0.015, 8, 2.8], [0.27, 0.4, 0.024, 1, 3.3], [0.05, 0.5, 0.025, 1, 3.0], [0, 0, 0.045, 1, 1.1]]],
+    [7, [[0, 0, 0.102, 1, 1.0], [0.176, 1, 0.064, 1.286, 0.909], [0.345, 0, 0.094, 2.565, 1.0], [0.517, 1, 0.05, 2.5, 0.744]]],
+    [9, [[0.176, 1, 0.074, 0.838, 0.958], [0.442, 1, 0.105, 1.418, 1.0], [0.593, 1, 0.056, 2.5, 0.791]]],
+    [12, [[0.241, 1, 0.063, 1.525, 0.907], [0.459, 0, 0.11, 1.756, 1.0], [0.459, 0, 0.055, 1.756, -0.6]]],
+    [5, [[0.38, 0, 0.24, 1.15, 0.85], [0.36, 1, 0.19, 1.25, 0.714], [0.07, 0, 0.06, 1.5, 1.3], [0.14, 1, 0.03, 2, 3.0], [0.2, 0, 0.014, 8, 2.6]]],
+    [11, [[0, 0, 0.133, 1, 1.0], [0.213, 0, 0.061, 1.905, 0.9], [0.381, 0, 0.09, 2.515, 1.0], [0.515, 0, 0.058, 0.5, 0.842], [0.343, 0.6, 0.045, 1, 0.7]]],
+    [7, [[0, 0, 0.071, 1, 1.0], [0.218, 0, 0.088, 1.407, 1.062], [0.334, 1, 0.081, 1.802, 1.0], [0.565, 0, 0.042, 2.5, 0.869]]],
+    [3, [[0.4, 0, 0.26, 1.1, 0.85], [0.38, 1, 0.24, 1.1, 0.765], [0.08, 0.5, 0.05, 1.6, 1.3], [0.15, 0, 0.025, 1, 3.2], [0.22, 1, 0.014, 8, 2.6], [0, 0, 0.04, 1, 1.0]]],
+    [6, [[0.4, 0, 0.2, 1.3, 0.816], [0.34, 1, 0.16, 1.3, 0.714], [0.1, 0, 0.04, 2, 1.2], [0.18, 0.5, 0.02, 1, 3.2], [0.26, 0, 0.012, 9, 2.6]]],
+    [9, [[0, 0, 0.077, 1, 1.0], [0.262, 1, 0.086, 1.084, 0.934], [0.346, 0.5, 0.092, 1.116, 1.0], [0.346, 0.5, 0.046, 1.116, -0.6], [0.58, 0, 0.067, 1, 0.882]]],
+    [7, [[0.184, 1, 0.088, 1.358, 0.946], [0.438, 1, 0.078, 1.69, 1.0], [0.523, 0.5, 0.043, 2.5, 0.606], [0, 0, 0.07, 1, -0.7]]],
+    [3, [[0, 0, 0.079, 1, 1.0], [0.172, 0, 0.087, 1.12, 1.063], [0.365, 1, 0.072, 2.246, 1.0], [0.365, 1, 0.036, 2.246, -0.6], [0.551, 1, 0.065, 2.5, 0.722]]],
+    [4, [[0.36, 0, 0.22, 1.0, 0.85], [0.2, 0, 0.014, 9, 2.7], [0.2, 1, 0.014, 9, 2.5], [0.3, 0, 0.022, 1, 3.2], [0, 0, 0.06, 1, 1.2]]],
+    [8, [[0, 0, 0.098, 1, 1.0], [0.263, 0, 0.089, 1.167, 0.854], [0.412, 0.5, 0.097, 1.329, 1.0], [0.34, 0.6, 0.036, 1, 0.7]]],
+    [3, [[0, 0, 0.076, 1, 1.0], [0.187, 1, 0.071, 1.722, 0.995], [0.394, 1, 0.112, 1.629, 1.0]]],
+    [7, [[0.205, 0, 0.067, 0.876, 0.839], [0.411, 1, 0.114, 1.689, 1.0], [0.411, 1, 0.057, 1.689, -0.6]]],
+    [6, [[0.211, 0, 0.061, 1.424, 0.879], [0.456, 0.5, 0.097, 1.391, 1.0], [0.543, 0, 0.05, 1, 0.742], [0, 0, 0.07, 1, -0.7]]],
+    [8, [[0.4, 0, 0.17, 1.6, 0.714], [0.36, 1, 0.17, 1.6, 0.714], [0.12, 0, 0.03, 1, 3.0], [0.22, 0.5, 0.012, 6, 2.6], [0, 0, 0.05, 1, 1.1]]],
+    [5, [[0.42, 0, 0.15, 2.0, 0.85], [0.3, 1, 0.16, 1.2, 0.68], [0.16, 0, 0.022, 1, 3.2], [0.08, 1, 0.018, 1, 3.0], [0, 0, 0.04, 1, 1.0]]],
+    [16, [[0.169, 0, 0.056, 1.692, 1.088], [0.439, 0.5, 0.098, 2.004, 1.0], [0, 0, 0.07, 1, -0.7]]],
+    [12, [[0.233, 0, 0.057, 1.832, 0.876], [0.44, 1, 0.082, 2.21, 1.0], [0.44, 1, 0.041, 2.21, -0.6]]],
+    [4, [[0.228, 0, 0.077, 0.908, 0.844], [0.415, 0.5, 0.105, 1.994, 1.0], [0.415, 0.5, 0.052, 1.994, -0.6], [0.558, 1, 0.043, 1, 0.803], [0.312, 0.6, 0.042, 1, 0.7]]],
+    [4, [[0.4, 0.3, 0.2, 1.2, 0.816], [0.4, 0.8, 0.2, 1.2, 0.816], [0.62, 0.55, 0.012, 0.15, 2.5], [0.22, 0.55, 0.02, 1, 3.2], [0.12, 0, 0.02, 1, 3.0], [0, 0, 0.045, 1, 1.0]]],
+    [9, [[0, 0, 0.112, 1, 1.0], [0.259, 1, 0.072, 0.835, 0.801], [0.419, 0.5, 0.09, 2.163, 1.0], [0.515, 0.5, 0.04, 2.5, 0.852], [0.353, 0.3, 0.049, 1, 0.7]]],
+    [6, [[0, 0, 0.113, 1, 1.0], [0.2, 0, 0.07, 1.185, 0.814], [0.337, 1, 0.103, 2.016, 1.0], [0.337, 1, 0.051, 2.016, -0.6]]],
+    [4, [[0.42, 0, 0.22, 1.0, 0.85], [0.36, 1, 0.25, 1.0, 0.714], [0.07, 1, 0.05, 1.4, 1.3], [0.16, 0, 0.02, 1, 3.2], [0.24, 1, 0.012, 7, 2.6]]],
+    [16, [[0, 0, 0.115, 1, 1.0], [0.193, 1, 0.081, 2.167, 0.878], [0.361, 1, 0.094, 2.07, 1.0], [0.361, 1, 0.047, 2.07, -0.6], [0.31, 0.6, 0.043, 1, 0.7]]],
+    [8, [[0.207, 1, 0.074, 1.142, 0.852], [0.342, 1, 0.082, 1.413, 1.0], [0, 0, 0.07, 1, -0.7]]],
+    [8, [[0, 0, 0.106, 1, 1.0], [0.215, 0, 0.075, 1.304, 1.006], [0.412, 0, 0.113, 1.346, 1.0], [0.412, 0, 0.057, 1.346, -0.6], [0.548, 0.5, 0.053, 2.5, 0.855]]],
+    [3, [[0, 0, 0.136, 1, 1.0], [0.267, 1, 0.072, 0.902, 1.079], [0.441, 1, 0.119, 1.398, 1.0], [0.441, 1, 0.059, 1.398, -0.6], [0.563, 1, 0.043, 0.5, 0.626]]],
+    [3, [[0, 0, 0.145, 1, 1.0], [0.266, 1, 0.077, 1.54, 0.931], [0.343, 0, 0.085, 2.51, 1.0], [0.343, 0, 0.043, 2.51, -0.6], [0.595, 0, 0.04, 2.5, 0.899], [0.292, 0.3, 0.042, 1, 0.7]]],
+    [6, [[0, 0, 0.115, 1, 1.0], [0.166, 1, 0.062, 2.039, 0.994], [0.363, 0, 0.103, 2.48, 1.0], [0.363, 0, 0.051, 2.48, -0.6], [0.541, 0.5, 0.051, 0.5, 0.659]]],
+    [3, [[0.36, 0, 0.24, 1.3, 0.85], [0.18, 0, 0.012, 10, 2.7], [0.18, 0.6, 0.012, 8, 2.5], [0.3, 0, 0.02, 1, 3.2], [0, 0, 0.07, 1, 1.2]]],
+    [6, [[0.34, 0, 0.2, 1.0, 0.765], [0.34, 1, 0.2, 1.0, 0.765], [0.15, 0.5, 0.025, 1, 3.2], [0.22, 0, 0.012, 7, 2.6], [0, 0, 0.05, 1, 1.1]]],
+    [7, [[0, 0, 0.095, 1, 1.0], [0.199, 0, 0.088, 0.973, 1.089], [0.379, 1, 0.108, 1.494, 1.0], [0.585, 0, 0.051, 0.5, 0.658]]],
+    [16, [[0, 0, 0.077, 1, 1.0], [0.164, 1, 0.056, 0.888, 1.076], [0.355, 0.5, 0.073, 1.969, 1.0], [0.614, 0, 0.048, 2.5, 0.877], [0.332, 0.3, 0.035, 1, 0.7]]],
+    [6, [[0.265, 1, 0.069, 1.151, 0.929], [0.347, 0.5, 0.095, 1.014, 1.0], [0.583, 0, 0.058, 2.5, 0.858]]],
+    [10, [[0, 0, 0.135, 1, 1.0], [0.205, 0, 0.078, 1.474, 0.963], [0.457, 1, 0.114, 2.581, 1.0], [0.457, 1, 0.057, 2.581, -0.6], [0.512, 0.5, 0.07, 0.5, 0.652], [0.306, 0.3, 0.046, 1, 0.7]]],
+    [14, [[0.192, 1, 0.075, 1.322, 1.021], [0.387, 0, 0.079, 1.377, 1.0], [0.387, 0, 0.04, 1.377, -0.6], [0.266, 0.6, 0.05, 1, 0.7]]],
+    [6, [[0, 0, 0.118, 1, 1.0], [0.171, 0, 0.072, 1.947, 1.052], [0.335, 0.5, 0.085, 1.191, 1.0], [0.335, 0.5, 0.043, 1.191, -0.6]]],
+    [7, [[0.38, 0, 0.16, 1.6, 0.765], [0.38, 1, 0.12, 1.8, 0.68], [0.2, 0, 0.012, 9, 2.6], [0.27, 0, 0.02, 1, 3.2], [0, 0, 0.05, 1, 1.0]]],
+    [8, [[0, 0, 0.109, 1, 1.0], [0.163, 0, 0.072, 1.477, 0.922], [0.416, 0.5, 0.078, 1.854, 1.0], [0.533, 0.5, 0.06, 0.5, 0.886]]],
+    [4, [[0.44, 0.4, 0.22, 1.1, 0.85], [0.15, 0, 0.03, 1, 3.0], [0.15, 1, 0.03, 1, 3.0], [0.1, 0, 0.012, 6, 2.6], [0.1, 1, 0.012, 6, 2.6], [0, 0, 0.035, 1, 3.2]]],
+    [5, [[0, 0, 0.099, 1, 1.0], [0.17, 1, 0.077, 1.319, 0.951], [0.375, 0, 0.078, 1.275, 1.0], [0.375, 0, 0.039, 1.275, -0.6], [0.59, 0, 0.049, 1, 0.893]]]
   ].map(([seg, e]) => ({ seg, e }));
   const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 }, TR = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
@@ -1261,7 +1268,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797278055";
+  const BUILD = "b-1797278864";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1526,11 +1533,13 @@ void main(){
       SEGX.cur = TR.cur[0]; SEGX.prev = TR.old[0]; SEGX.k = TR.k;
     }
     gl.uniform1f(U.seg, TR.cur[0]); gl.uniform1f(U.seg2, TR.old[0]); gl.uniform1f(U.segK, TR.k); gl.uniform1f(U.nb, TR.cur[2]); gl.uniform1f(U.nb2, TR.old[2]);
-    { const pack = (i) => { const a = new Float32Array(24), F = FORMS[i]; if (F) F.e.forEach((e, j) => a.set(e, j * 4)); return a; };
+    { const pack = (i) => { const a = new Float32Array(32), F = FORMS[i]; if (F) F.e.forEach((e, j) => a.set(e.slice(0, 4), j * 4)); return a; };
+      const wpack = (i) => { const a = new Float32Array(8), F = FORMS[i]; if (F) F.e.forEach((e, j) => a[j] = e[4] ?? 1); return a; };
+      const cnt = (i) => Math.max(1, FORMS[i].e.filter(e => (e[4] ?? 1) > 0 && (e[4] ?? 1) < 1.5).length);
       const fa = TR.cur[3], fb = TR.old[3];
       gl.uniform1f(U.fmA, fa >= 0 ? 1 : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 : 0);
-      if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1f(U.fkA, FORM_GAIN * 0.33 * Math.pow(2 / FORMS[fa].e.length, 0.65)); }
-      if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1f(U.fkB, FORM_GAIN * 0.33 * Math.pow(2 / FORMS[fb].e.length, 0.65)); } }
+      if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1fv(U.WA, wpack(fa)); gl.uniform1f(U.fkA, FORM_GAIN * 0.33 * Math.pow(2 / cnt(fa), 0.65)); }
+      if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1fv(U.WB, wpack(fb)); gl.uniform1f(U.fkB, FORM_GAIN * 0.33 * Math.pow(2 / cnt(fb), 0.65)); } }
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
     gl.uniform1f(U.spread, smooth.spread);
     gl.uniform1f(U.soft, smooth.softness);
