@@ -1105,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797253378";
+  const BUILD = "b-1797253692";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1169,8 +1169,8 @@ void main(){
   float field = blobF + 0.9*pull;
   float glass = smoothstep(0.32, 0.62, field);   // as it gathers it becomes the blue halo of the ball
   // under the glass the circles are refracted along its curve and softened
-  vec2 nrm = q / max(length(q), 1e-3);
-  vec2 pr = uv - nrm * 0.03 * glass * (1.0 - smoothstep(0.0, br*1.4, length(q)));
+  // (a smooth lens bend, zero at the centre — no seam or ring in the middle of the glass)
+  vec2 pr = uv - q * 0.16 * glass;
   float blur = mix(1.5*px, 0.014, glass);
   float dd = dotDist(pr, rr);
   float dotA = (1.0 - smoothstep(rd - blur, rd + blur, dd)) * fade;
