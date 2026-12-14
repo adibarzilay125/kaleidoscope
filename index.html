@@ -960,7 +960,7 @@ vec4 shade(float f, float fcIn){
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), 0.3 * (1.0 - fmA));
-  halo = mix(halo, smoothstep(0.015, 0.42, f), fmA);
+  halo = mix(halo, smoothstep(0.01, 0.22, f), fmA);
   // (no white fringe inside the breathing tunnel: there the colours stay exactly as chosen)
   col = mix(col, mix(glow, vec3(1.0), 0.6), (1.0 - smoothstep(0.1, 0.35, f)) * (1.0 - fmA));
   return vec4(col * halo, halo);
@@ -1056,9 +1056,9 @@ void main(){
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   // forms: the body of every part is your chosen colour (outer → middle), fully there; the deep tone only at the heart
-  float haloF = smoothstep(0.015, 0.42, f);
+  float haloF = smoothstep(0.01, 0.22, f);   // the body is fully opaque, so its colours are exactly yours, not paled by the page
   // like the glowing circles on the opening page: every part carries a soft light inside it
-  col = mix(col, vec3(1.0), 0.16 * smoothstep(0.8, 9.0, f) * fmA);
+  // (no added light: the form shows exactly the colours you chose, nothing mixed in)
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), (1.0 - bl) * 0.3);
   // behind every form: the colour ball's own wide, soft halo — the form sits in its glow
@@ -1066,7 +1066,7 @@ void main(){
   float rH = length(uv) * fR * 0.55;                       // the glow reaches well beyond the form, as wide as around the ball
   float fH = 0.33*0.055/(rH*rH + 0.002);
   float ballHalo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, fH) * (1.0 - dive);
-  vec3 haloCol = mix(c3, c2, 0.3 * smoothstep(0.02, 1.15 + sw*0.6, fH));
+  vec3 haloCol = c3;   // the glow is your outer colour itself
   col = mix(col, mix(haloCol, col, haloF), fmA);
   halo = mix(halo, max(haloF, ballHalo * 0.5), fmA);   // a see-through glow: the form inside stays clear
   halo *= clearZone;
@@ -1285,7 +1285,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797284810";
+  const BUILD = "b-1797286028";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
