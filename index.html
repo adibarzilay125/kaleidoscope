@@ -857,8 +857,7 @@ float blobs(vec2 q, float sd){
       float a = atan(v.y, v.x) + hs(k+2., sd)*6.28 + T*0.1*(hs(k+6., sd) - 0.5);
       float dp = d * cos(mod(a, seg) - seg*0.5) / cos(seg*0.5);
       d = mix(d, dp, sharp);
-      float e = 1.0 + 1.6*sharp;
-      f += pow(rad*rad/(d*d + 0.002), e) * (1.0 + 0.5*sharp);
+      f += rad*rad/(d*d + 0.002);   // same soft metaball field as the round blobs — only the silhouette leans angular
     } else {
       f += rad*rad/(d*d + 0.002);
     }
@@ -2220,9 +2219,8 @@ void main(){
       setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
       // about half the cells are angular: triangles, squares, pentagons, hexagons — crisp, not only round
       const angular = r(12) > 0.48;
-      setVal("sharp", angular ? +(0.65 + 0.35 * r(13)).toFixed(2) : 0);
+      setVal("sharp", angular ? +(0.35 + 0.3 * r(13)).toFixed(2) : 0);
       setVal("sides", [3, 3, 4, 4, 5, 6][Math.floor(r(14) * 6)]);
-      if (angular) setVal("softness", +(0.45 + 0.35 * r(11)).toFixed(2));   // crisper edge for the angular ones
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
