@@ -1100,7 +1100,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797248560";
+  const BUILD = "b-1797248820";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2187,7 +2187,18 @@ void main(){
   });
   // small "Click when you're done" tip that follows the pointer while a question is waiting
   window.addEventListener("pointermove", e => {
-    const tip = $("doneTip"), w = tip.offsetWidth || 140;
+    const tip = $("doneTip");
+    // the tip guides the hand: on the pace question it says "Slow" toward the left and "Fast" toward the right —
+    // and in the middle, "Click when you’re ready"
+    let label = "Click when you’re ready";
+    if (G.ready && cur()) {
+      if (cur().key === "speed") {
+        const u = e.clientX / innerWidth;
+        if (u < 0.36) label = "Slow"; else if (u > 0.64) label = "Fast";
+      }
+    }
+    if (tip.textContent !== label) tip.textContent = label;
+    const w = tip.offsetWidth || 140;
     const x = e.clientX + 16 + w > innerWidth - 8 ? e.clientX - 16 - w : e.clientX + 16;   // flip near the right edge
     tip.style.transform = `translate(${x}px, ${e.clientY + 18}px)`;
     // not over a button; and on the colour page only once you've moved around to see the colours change
