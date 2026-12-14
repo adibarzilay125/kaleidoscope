@@ -1105,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797251321";
+  const BUILD = "b-1797251947";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1123,59 +1123,56 @@ void main(){
     if (!g) return;
     const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
     const fs = `precision highp float;
-uniform vec2 R; uniform float T; uniform vec2 M; uniform float G;
+uniform vec2 R; uniform float T; uniform vec2 M; uniform float G; uniform vec2 B;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+1.0), f.x), f.y); }
-float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p-a, ba = b-a; float t = clamp(dot(pa,ba)/dot(ba,ba), 0.0, 1.0); return length(pa - ba*t); }
-vec2 node0(float i){
-  return vec2(sin(T*0.05*(1.0+i*0.17) + i*2.1)*0.75 + cos(i*1.7)*0.55,
-              cos(T*0.04*(1.0+i*0.13) + i*1.3)*0.7 + sin(i*2.3)*0.45);
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 3; i++){ v += a*n2(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
+const float PI2 = 6.2831853;
+const float N = 28.0;                       // the small circles that make up the ring
+// distance to the nearest small circle of the ring (ring radius rr)
+float dotDist(vec2 p, float rr){
+  float rot = T*0.04;                                   // the ring turns very slowly
+  float a = atan(p.y, p.x) - rot, st = PI2 / N;
+  float k = floor(a / st + 0.5);
+  float best = 9.0;
+  for(int j = -1; j <= 1; j++){
+    float aa = (k + float(j)) * st + rot;
+    best = min(best, length(p - rr*vec2(cos(aa), sin(aa))));
+  }
+  return best;
 }
-// G: 0 = the open form · 1 = gathered into the one ball in the middle (each joint arrives a little after the other)
-float gk(float i){ float g = clamp(G*1.35 - i*0.06, 0.0, 1.0); return g*g*(3.0 - 2.0*g); }
-vec2 node(float i){ return node0(i) * (1.0 - gk(i)); }
 void main(){
-  vec2 uv = (gl_FragCoord.xy - 0.5*R) / min(R.x, R.y) * mix(0.95, 1.25, G) + M*0.06*(1.0 - G);   // larger: it spills past the edges of the page
-  // melt it: the whole form is warped like liquid, so no line stays straight (calming as it gathers)
-  // dissolve it: a deep, layered liquid warp — the structure is only felt, never drawn
-  vec2 wq = uv;
-  for(int o = 0; o < 3; o++){
-    float fo = float(o);
-    wq += (0.55/(1.0 + fo*0.9))*(1.0 - 0.85*G)*vec2(n2(wq*(0.9 + fo*0.8) + T*0.04 + fo*3.1) - 0.5,
-                                                   n2(wq*(0.9 + fo*0.8) + 9.1 - T*0.035 + fo*5.7) - 0.5);
-  }
-  uv = mix(wq, uv, G*0.6);
-  // two versions of the same form: the near one (fine threads) and the far one (wide, diffused like behind frosted glass)
-  float f = 0.0, fw = 0.0;
-  for(int k = 0; k < 6; k++){
-    float i = float(k);
-    vec2 a = node(i), b = node(mod(i + 1.0, 6.0)), c = node(mod(i + 3.0, 6.0));
-    float r = (0.08 + 0.05*h(vec2(i, 3.0))) * (1.0 + 0.3*G);
-    vec2 q = uv - a; float qq = dot(q, q);
-    float d1 = seg(uv, a, b), d2 = seg(uv, a, c);
-    float side = 0.0;   // only the ring of threads between neighbours — no cross lines
-    f  += exp(-qq/(r*r)) + 0.75*exp(-d1*d1/0.0025) + 0.35*side*exp(-d2*d2/0.0012);
-    float R2 = r*3.2;
-    fw += exp(-qq/(R2*R2)) + 0.8*exp(-d1*d1/0.03) + 0.4*side*exp(-d2*d2/0.02);
-  }
-  // depth: a slowly drifting point is "against the glass" (clearer); away from it everything spreads and dissolves
-  vec2 fp = vec2(0.35*sin(T*0.05), 0.25*cos(T*0.04)) * (1.0 - G);
-  float depth = smoothstep(0.15, 1.1, length(uv - fp) + 0.35*(n2(uv*0.7 + T*0.02) - 0.5));
-  depth = mix(depth, 0.0, G);
-  float near = smoothstep(0.2, 0.8, f);
-  float far  = smoothstep(0.03, 0.9, fw);
-  float ink = mix(near, far, depth);
-  ink = max(ink, 0.3*smoothstep(0.0, 1.4, fw));   // the whole form breathes a wide, faint haze into the page
-  vec3 blue = vec3(0.47, 0.64, 1.0);
-  vec3 col = mix(vec3(1.0), blue, ink);
-  // a white light inside every blue joint — like the ball we start from
-  for(int k = 0; k < 6; k++){
-    float i = float(k);
-    vec2 q = uv - node(i); float d2 = dot(q, q);
-    float r = (0.035 + 0.02*h(vec2(i, 3.0))) * (1.0 + 1.2*G);
-    col = mix(col, vec3(1.0), exp(-d2/(r*r)));
-  }
+  float px = 1.0 / min(R.x, R.y);
+  vec2 uv = (gl_FragCoord.xy - 0.5*R) * px;
+  float g = G*G*(3.0 - 2.0*G);
+  float rr = 0.26 * (1.0 - g);                          // the ring closes in on the middle as you begin
+  float rd = 0.018 * (1.0 - 0.7*g);                     // size of each small circle
+  // the liquid glass: an amorphous blob following the hand, its edge breathing and melting
+  vec2 bc = mix(B, vec2(0.0), g);
+  vec2 q = uv - bc;
+  float wob = fbm(q*3.0 + vec2(T*0.15, -T*0.12)) - 0.5;
+  float br = mix(0.2, 0.2, g) * (1.0 + 0.06*sin(T*0.7));
+  float bd = length(q) + 0.11*wob + 0.02*sin(atan(q.y, q.x)*2.0 + T*0.4);
+  float glass = 1.0 - smoothstep(br - 0.07, br + 0.03, bd);      // 0 outside … 1 inside
+  // under the glass the circles are refracted (pushed along the blob's curve) and blurred
+  vec2 nrm = q / max(length(q), 1e-3);
+  vec2 pr = uv - nrm * 0.035 * glass * (1.0 - smoothstep(0.0, br, length(q)));
+  float blur = mix(1.2*px, 0.03, glass);
+  float dd = dotDist(pr, rr);
+  float dotA = 1.0 - smoothstep(rd - blur, rd + blur, dd);
+  // colours: the blue of the opening ball
+  vec3 blue = vec3(0.47, 0.64, 1.0), deep = vec3(0.16, 0.24, 0.62), pale = vec3(0.80, 0.88, 1.0);
+  vec3 col = vec3(1.0);
+  vec3 gl = mix(pale, blue, smoothstep(0.0, 1.0, fbm(q*4.0 + T*0.1)));     // tinted, uneven glass
+  col = mix(col, gl, 0.85*glass);
+  float rim = glass * (1.0 - glass) * 4.0;                                  // the glass edge catches the light
+  col = mix(col, vec3(1.0), 0.35*rim);
+  vec3 dotC = mix(deep, mix(deep, blue, 0.55), glass);                      // through the glass they soften and lighten
+  col = mix(col, dotC, dotA * mix(1.0, 0.75, glass));
+  // gathering: a white light grows in the middle, like the ball we start from
+  float core = exp(-dot(uv, uv) / (0.0045 + 0.004*g)) * g;
+  col = mix(col, vec3(1.0), core);
   gl_FragColor = vec4(col, 1.0);
 }`;
     const sh = (t, src) => { const o = g.createShader(t); g.shaderSource(o, src); g.compileShader(o);
@@ -1185,10 +1182,15 @@ void main(){
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), g.STATIC_DRAW);
     const loc = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-    const uR = g.getUniformLocation(pr, "R"), uT = g.getUniformLocation(pr, "T"), uM = g.getUniformLocation(pr, "M"), uG = g.getUniformLocation(pr, "G");
+    const uR = g.getUniformLocation(pr, "R"), uT = g.getUniformLocation(pr, "T"), uM = g.getUniformLocation(pr, "M"), uG = g.getUniformLocation(pr, "G"), uB = g.getUniformLocation(pr, "B");
+    const blob = { x: 0.3, y: 0.1, vx: 0, vy: 0, lastMove: 0 };
     let leftAt = 0;   // when the opening page was left: the form then gathers into the ball
     const m = { x: 0, y: 0, tx: 0, ty: 0 };
-    window.addEventListener("pointermove", e => { m.tx = e.clientX / innerWidth - 0.5; m.ty = 0.5 - e.clientY / innerHeight; });
+    window.addEventListener("pointermove", e => {
+      m.tx = e.clientX / innerWidth - 0.5; m.ty = 0.5 - e.clientY / innerHeight;
+      const md = Math.min(innerWidth, innerHeight);
+      m.ux = (e.clientX - innerWidth / 2) / md; m.uy = (innerHeight / 2 - e.clientY) / md; blob.lastMove = performance.now();
+    });
     const t0 = performance.now(); let hiddenSince = 0;
     (function frame(now) {
       requestAnimationFrame(frame);
@@ -1196,12 +1198,18 @@ void main(){
       const on = document.body.classList.contains("intro");
       if (!on) { if (!hiddenSince) hiddenSince = now; if (now - hiddenSince > 6500) return; } else hiddenSince = 0;   // stop drawing once it has faded away
       const gather = on ? 0 : Math.min(1, (now - hiddenSince) / 4500);   // a slow gathering into the ball
-      const k = 0.55;   // soft anyway: about half resolution, smoothly stretched — light for the computer, still no pixels
+      const k = 0.75;   // the small circles need a little more detail; still lighter than full size
       const w = Math.round(innerWidth * k), hh = Math.round(innerHeight * k);
       if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
       g.viewport(0, 0, w, hh);
       m.x += (m.tx - m.x) * 0.03; m.y += (m.ty - m.y) * 0.03;
-      g.uniform2f(uR, w, hh); g.uniform1f(uT, (now - t0) / 1000 + 40); g.uniform2f(uM, m.x, m.y); g.uniform1f(uG, gather);
+      // the glass follows the hand like liquid (a soft spring); left alone, it drifts slowly around the ring
+      const tt = (now - t0) / 1000;
+      let tx = m.ux, ty = m.uy;
+      if (tx === undefined || now - blob.lastMove > 2500) { tx = 0.26 * Math.cos(tt * 0.25); ty = 0.26 * Math.sin(tt * 0.25); }
+      blob.vx = (blob.vx + (tx - blob.x) * 0.012) * 0.9; blob.vy = (blob.vy + (ty - blob.y) * 0.012) * 0.9;
+      blob.x += blob.vx; blob.y += blob.vy;
+      g.uniform2f(uR, w, hh); g.uniform1f(uT, (now - t0) / 1000 + 40); g.uniform2f(uM, m.x, m.y); g.uniform1f(uG, gather); g.uniform2f(uB, blob.x, blob.y);
       g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     })(performance.now());
   })();
