@@ -1105,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797253133";
+  const BUILD = "b-1797253378";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1150,19 +1150,22 @@ void main(){
   float px = 1.0 / min(R.x, R.y);
   vec2 uv = (gl_FragCoord.xy - 0.5*R) * px;
   float g = G*G*(3.0 - 2.0*G);
-  float rr = 0.17;                                      // the same size as the ball it becomes — it stays, and melts into it                          // the ring closes in on the middle as you begin
-  float rd = 0.0125;   // a touch smaller, so there is air between the circles                      // as it gathers the circles swell and flow into one ring                     // size of each small circle
+  float rr = mix(0.17, 0.0, g);                          // the ring closes in on the middle as you begin
+  // when you begin, the white circles draw together into one big white circle in the middle,
+  // and the blue glass gathers around them as its halo — the ball the shapes grow from
+  float fade = 1.0;
+  float rd = mix(0.0125, 0.055, g);   // a touch smaller, so there is air between the circles                      // as it gathers the circles swell and flow into one ring                     // size of each small circle
   // the liquid glass: an amorphous blob following the hand, its edge breathing and melting
   vec2 bc = mix(B, vec2(0.0), g);
   vec2 q = uv - bc;
   float wob = fbm(q*3.0 + vec2(T*0.15, -T*0.12)) - 0.5;
-  float br = mix(0.12, 0.17, g) * (1.0 + 0.06*sin(T*0.7));   // it grows into the size of the ball as it arrives
+  float br = mix(0.12, 0.2, g) * (1.0 + 0.06*sin(T*0.7));   // arriving, it becomes the halo around the white
   float bd = length(q) + 0.1*wob;
   float blobF = exp(-(bd*bd)/(br*br));
   // it reaches for the circles near it: they pull it out into liquid bridges, like drops joining
   float dd0 = dotDist(uv, rr);
   float near = 1.0 - smoothstep(0.09, 0.3, length(q));
-  float pull = exp(-(dd0*dd0)/((rd*2.6)*(rd*2.6))) * near * (1.0 - smoothstep(0.0, 0.3, G));
+  float pull = exp(-(dd0*dd0)/((rd*2.6)*(rd*2.6))) * near * (1.0 - g);
   float field = blobF + 0.9*pull;
   float glass = smoothstep(0.32, 0.62, field);   // as it gathers it becomes the blue halo of the ball
   // under the glass the circles are refracted along its curve and softened
@@ -1170,8 +1173,6 @@ void main(){
   vec2 pr = uv - nrm * 0.03 * glass * (1.0 - smoothstep(0.0, br*1.4, length(q)));
   float blur = mix(1.5*px, 0.014, glass);
   float dd = dotDist(pr, rr);
-  // when you begin, the small circles simply fade away — only the blue glass travels into the ball
-  float fade = 1.0 - smoothstep(0.0, 0.3, G);
   float dotA = (1.0 - smoothstep(rd - blur, rd + blur, dd)) * fade;
   float dotGlow = exp(-(dd*dd)/((rd*3.2)*(rd*3.2))) * fade;
   // colours: the blue of the opening ball
@@ -1185,8 +1186,8 @@ void main(){
   col = mix(col, vec3(1.0), 0.3*rim);
   // where the glass touches a circle, a new colour appears on it: violet light mixing into the white
   vec3 touch = vec3(0.86, 0.80, 1.0);
-  vec3 dotC = mix(mix(vec3(1.0), touch, glass), blue, 0.75*g);   // gathering, they take the blue of the ball
-  col = mix(col, mix(vec3(1.0), touch, glass*0.7), 0.6*dotGlow*glass);   // a white halo of light around each circle
+  vec3 dotC = mix(mix(vec3(1.0), touch, glass), vec3(1.0), g);   // gathering, they turn pure white light
+  col = mix(col, mix(vec3(1.0), touch, glass*0.7*(1.0 - g)), 0.6*dotGlow*glass);   // a white halo of light around each circle
   col = mix(col, dotC, dotA);
   col = mix(col, vec3(1.0), 0.45*dotGlow*(1.0 - glass));                 // and its white glow on the page
   // gathering: a white light grows in the middle, like the ball we start from
