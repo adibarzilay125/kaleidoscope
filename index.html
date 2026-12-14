@@ -1105,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797252143";
+  const BUILD = "b-1797252312";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1139,7 +1139,7 @@ float dotDist(vec2 p, float rr){
   for(int j = -1; j <= 1; j++){
     float id = k + float(j), aa = id * st + rot;
     // each small circle just sways gently in the air, on its own slow rhythm
-    vec2 fl = 0.011*vec2(sin(T*0.55 + id*1.7), cos(T*0.47 + id*2.3));
+    vec2 fl = 0.009*vec2(sin(T*0.55 + id*1.7), cos(T*0.47 + id*2.3));
     best = min(best, length(p - rr*vec2(cos(aa), sin(aa)) - fl*(1.0 - G)));
   }
   return best;
@@ -1148,18 +1148,18 @@ void main(){
   float px = 1.0 / min(R.x, R.y);
   vec2 uv = (gl_FragCoord.xy - 0.5*R) * px;
   float g = G*G*(3.0 - 2.0*G);
-  float rr = 0.26 * (1.0 - g);                          // the ring closes in on the middle as you begin
-  float rd = 0.018 * (1.0 - 0.7*g);                     // size of each small circle
+  float rr = 0.2 * (1.0 - g);                          // the ring closes in on the middle as you begin
+  float rd = 0.014 * (1.0 - 0.7*g);                     // size of each small circle
   // the liquid glass: an amorphous blob following the hand, its edge breathing and melting
   vec2 bc = mix(B, vec2(0.0), g);
   vec2 q = uv - bc;
   float wob = fbm(q*3.0 + vec2(T*0.15, -T*0.12)) - 0.5;
-  float br = 0.17 * (1.0 + 0.06*sin(T*0.7));
+  float br = 0.12 * (1.0 + 0.06*sin(T*0.7));
   float bd = length(q) + 0.1*wob;
   float blobF = exp(-(bd*bd)/(br*br));
   // it reaches for the circles near it: they pull it out into liquid bridges, like drops joining
   float dd0 = dotDist(uv, rr);
-  float near = 1.0 - smoothstep(0.12, 0.42, length(q));
+  float near = 1.0 - smoothstep(0.09, 0.3, length(q));
   float pull = exp(-(dd0*dd0)/((rd*2.6)*(rd*2.6))) * near;
   float field = blobF + 0.9*pull;
   float glass = smoothstep(0.32, 0.62, field);   // as it gathers it becomes the blue halo of the ball
@@ -1220,11 +1220,17 @@ void main(){
       m.x += (m.tx - m.x) * 0.03; m.y += (m.ty - m.y) * 0.03;
       // the glass moves like liquid (a soft spring toward its own slowly wandering target)
       const tt = (now - t0) / 1000;
-      // it drifts through the space on its own rhythm — never following the hand — and keeps finding the ring
-      const ra = 0.26 + 0.07 * Math.sin(tt * 0.31) + 0.04 * Math.sin(tt * 0.83 + 1.3);
-      const an = tt * 0.21 + 0.6 * Math.sin(tt * 0.13);
-      let tx = ra * Math.cos(an), ty = ra * Math.sin(an) * 0.95;
-      blob.vx = (blob.vx + (tx - blob.x) * 0.012) * 0.9; blob.vy = (blob.vy + (ty - blob.y) * 0.012) * 0.9;
+      // it floats all over the page on its own rhythm (never following the hand); every so often the ring
+      // draws it in like a magnet — it clings for a moment, then lets go and floats off again
+      const ax = innerWidth / Math.min(innerWidth, innerHeight) * 0.5 - 0.12, ay = 0.5 - 0.12;
+      const cyc = tt % 14;                                   // 14 s: ~8 floating, ~6 drawn in and clinging
+      let tx = ax * Math.sin(tt * 0.17 + 0.8 * Math.sin(tt * 0.07)), ty = ay * Math.sin(tt * 0.23 + 1.7 + 0.6 * Math.cos(tt * 0.09));
+      if (cyc > 8) {                                         // the magnet: the nearest point of the ring
+        const a = Math.atan2(blob.y, blob.x);
+        tx = 0.2 * Math.cos(a); ty = 0.2 * Math.sin(a);
+      }
+      const pullK = (tt % 14) > 8 ? 0.02 : 0.006;          // drawn in faster; floats away slowly
+      blob.vx = (blob.vx + (tx - blob.x) * pullK) * 0.92; blob.vy = (blob.vy + (ty - blob.y) * pullK) * 0.92;
       blob.x += blob.vx; blob.y += blob.vy;
       g.uniform2f(uR, w, hh); g.uniform1f(uT, (now - t0) / 1000 + 40); g.uniform2f(uM, m.x, m.y); g.uniform1f(uG, gather); g.uniform2f(uB, blob.x, blob.y);
       g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
