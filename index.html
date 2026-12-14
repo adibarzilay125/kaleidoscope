@@ -914,6 +914,7 @@ vec4 shade(float f){
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), 0.3);
   // (no white fringe inside the breathing tunnel: there the colours stay exactly as chosen)
+  col = mix(col, mix(glow, vec3(1.0), 0.6), 1.0 - smoothstep(0.1, 0.35, f));   // the same halo-coloured rim as your shape
   return vec4(col * halo, halo);
 }
 
@@ -1015,11 +1016,14 @@ void main(){
   O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
   // during the breathing practice the tunnel sits on a ground of your own colours (not the white page),
   // so every gap between the generations is still your colour, never washed out
-  vec3 ground = c3;   // the colour that surrounds your shape slowly becomes the whole page
-  tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a), 1.0);
+  vec3 ground = mix(glow, vec3(1.0), 0.6);   // the halo colour around your shape becomes the whole page (and stays)
+  // the halo spreads out from the shape until it fills the whole page, then stays
+  float spread0 = smoothstep(0.0, 1.0, dive);
+  float gm = 1.0 - smoothstep(spread0 * 1.6, spread0 * 1.6 + 0.35, length(p0));   // a soft, widening circle of halo colour
+  tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a) * gm, tunnel.a + (1.0 - tunnel.a) * gm);
   if(dive > 0.001){
-    O = mix(O, tunnel, dive);
-    O = O + vec4(ground, 1.0) * (1.0 - O.a) * smoothstep(0.0, 0.25, dive);   // no white page showing through
+    O = mix(O, tunnel, smoothstep(0.0, 0.35, dive));
+    O = O + vec4(ground, 1.0) * (1.0 - O.a) * gm;   // inside the spreading halo, no white page shows through
   }
   if(circ > 0.001){
     // a soft blue halo around the white ball, so it glows on the light paper
@@ -1146,7 +1150,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797260540";
+  const BUILD = "b-1797260846";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1419,7 +1423,7 @@ void main(){
     gl.uniform1f(U.split, SPLIT.v);
     // the breathing show swells in over the first breaths and settles when the practice ends
     // the ripples swell in slowly over the first breath and settle away at the end
-    DIVE.v += ((breath.phase === "run" && !(breath.cur && breath.cur.end) ? 1 : 0) - DIVE.v) * (1 - Math.pow(0.55, dt));
+    DIVE.v += ((breath.phase === "run" && !(breath.cur && breath.cur.end) ? 1 : 0) - DIVE.v) * (1 - Math.pow(0.7, dt));   // ~6 s for the halo to fill the page
     gl.uniform1f(U.dive, DIVE.v);
     // the tunnel follows the breath itself: breathing in, the shapes rise out towards you and grow;
     // breathing out, they sink back inside. A very slow drift underneath keeps it alive.
@@ -2462,8 +2466,8 @@ void main(){
       const u = Math.max(0, Math.min(1, ev.clientX / innerWidth)), v = Math.max(0, Math.min(1, ev.clientY / innerHeight));
       t = u; G.t = 1 - u;
       const TAU = Math.PI * 2, wave = (k) => 0.5 + 0.5 * Math.sin(k);
-      // a library of distinct forms, one per place on the page (a 6 × 6 grid → 36 places, 38 forms).
-      // All share one language: perfect mirror symmetry (no twist), the same blur, the same soft motion.
+      // a library of distinct forms, one per place on the page (a 6 × 6 grid → 36 places, 31 forms).
+      // All share one language: perfect kaleidoscope symmetry (rotational + mirror, no twist), the same blur, the same soft motion.
       // [segments, blobs, spread, sizeMix, stretch, seed]  — or an orbital cloud {o: …}
       const LIB = [
         [3, 2, 0.45, 0.6, 0.0, 11], [3, 3, 0.8, 1.6, 0.35, 23], [4, 1, 0.6, 1.0, 0.0, 5],  [4, 2, 0.75, 1.8, 0.0, 41],
@@ -2474,13 +2478,6 @@ void main(){
         [10, 1, 0.75, 1.0, 0.5, 27], [10, 2, 0.4, 1.6, 0.0, 91], [10, 3, 0.9, 0.5, 0.0, 14], [12, 1, 0.6, 1.0, 0.0, 39],
         [12, 2, 0.8, 0.3, 0.55, 54], [12, 3, 0.5, 1.2, 0.0, 72], [14, 2, 0.7, 0.4, 0.0, 9],  [16, 1, 0.65, 1.0, 0.3, 43],
         [16, 2, 0.85, 0.3, 0.0, 61], [20, 2, 0.75, 0.3, 0.0, 25], [24, 1, 0.7, 0.2, 0.0, 83],
-        { o: [[1, 0.52, 0.22, 4.4], [1, 0.0, 0.1, 0.0], [0, 0.0, 0.0, 1.0]] },          // two lobes, apart
-        { o: [[1, 0.66, 0.20, 4.2], [1, 0.0, 0.1, 0.0], [0, 2.6, 0.0, 1.0]] },          // crescents with an inner pair
-        { o: [[1, 0.62, 0.20, 4.0], [1, 0.55, 0.20, 3.4], [1.5708, 0.0, 1.0, 0.0]] },   // a cross with a soft heart
-        { o: [[3, 0.55, 0.24, 4.2], [1, 0.0, 0.1, 0.0], [0, 0.0, 0.0, 1.0]] },          // six petals, split
-        { o: [[3, 0.55, 0.24, 4.0], [1, 0.48, 0.12, 3.4], [1.5708, 0.0, 0.0, 0.0]] },   // six petals with a band
-        { o: [[1, 0.70, 0.18, 3.8], [1, 0.5, 0.16, 3.0], [1.5708, 2.4, 0.0, 1.0]] },    // crescents and side lobes
-        { o: [[2, 0.55, 0.22, 4.2], [1, 0.0, 0.1, 0.0], [0, 0.0, 1.0, 0.0]] },          // a cloverleaf with a heart
       ];
       const cx = Math.min(5, Math.floor(u * 6)), cy = Math.min(5, Math.floor(v * 6)), cell = cx * 6 + cy;
       const P = LIB[(cell * 7 + 3) % LIB.length];                       // scattered, so neighbours differ
