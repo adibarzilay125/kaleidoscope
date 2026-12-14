@@ -858,7 +858,7 @@ float vnoise(vec2 p){
   return mix(mix(hn(i), hn(i + vec2(1,0)), u.x), mix(hn(i + vec2(0,1)), hn(i + vec2(1,1)), u.x), u.y);
 }
 float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 3; i++){ v += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
-uniform float seg2, segK;   // the previous number of segments, still melting out (so a change never snaps)
+uniform float seg2, segK, nb2;   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
 vec2 foldN(vec2 uv, float n){
   float s = 6.28318/n;
   float r = length(uv);
@@ -874,10 +874,10 @@ vec2 fold(vec2 uv){
   return r*vec2(cos(a), sin(a));
 }
 
-float blobs(vec2 q, float sd){
+float blobs(vec2 q, float sd, float nbs){
   float f = 0.0;
   for(int i = 0; i < 12; i++){
-    if(float(i) >= nb) break;
+    if(float(i) >= nbs) break;
     float k = float(i);
     float ph = T + hs(k, sd)*6.28;
     vec2 c = vec2(0.12 + split*(0.62 + 0.08*hs(k+11., sd)) + spread*0.5*hs(k+9., sd) + motion*0.08*sin(ph*(0.5+hs(k+3., sd))) - motion*0.07*(0.5+0.5*sin(T*0.35 + k*0.7)),
@@ -939,12 +939,12 @@ void main(){
     q += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5);
   }
   // two arrangements of blobs (two seeds) blended, so a new arrangement melts in instead of jumping
-  float f = blobs(q, seed);
-  if(seedK > 0.001) f = mix(f, blobs(q, seed2), seedK);
+  // the form you are on; the previous form melts out as ONE whole (its symmetry, arrangement and blobs together)
+  float f = blobs(q, seed, nb) * 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
   if(segK > 0.001){                       // the old symmetry dissolves into the new one — no snapping, no new lines
     vec2 qo = foldN(uv, seg2);
     if(warp > 0.001){ vec2 wq = qo*2.2; qo += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5); }
-    f = mix(f, blobs(qo, seed), segK);
+    f = mix(f, blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
   }
   vec4 tunnel = vec4(0.0);
   if(dive > 0.001){
@@ -968,8 +968,7 @@ void main(){
         vec2 wq = q2*2.2;
         q2 += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5);
       }
-      float f2 = blobs(q2, seed);
-      if(seedK > 0.001) f2 = mix(f2, blobs(q2, seed2), seedK);
+      float f2 = blobs(q2, seed, nb);
       if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.0, 1.2, pos) * (1.0 - smoothstep(2.6, 4.0, pos));
@@ -980,9 +979,8 @@ void main(){
   // mouse blob — folded into the same kaleidoscope space, so it mirrors across every segment
   if(mStr > 0.001){
     float d = length(fold(uv) - fold(M));
-    f += mStr*mRad*mRad/(d*d + 0.002);
+    f += mStr*mRad*mRad/(d*d + 0.002) * 0.33*pow(2.0/max(nb, 1.0), 0.65);
   }
-  f *= 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
   if(orb > 0.001){ vec2 po = (p0 - off) * zoom; f = mix(f, orbital(po), orb); }
   if(circ > 0.001){                          // a single round glow in the middle, blended in/out
     // the ball is alive: it breathes, drifts a little, and its rim wobbles softly like liquid
@@ -1024,6 +1022,11 @@ void main(){
   if(dive > 0.001){
     O = mix(O, tunnel, smoothstep(0.0, 0.35, dive));
     O = O + vec4(ground, 1.0) * (1.0 - O.a) * gm;   // inside the spreading halo, no white page shows through
+    // a still point of light at the very centre to rest the eyes on: soft, round, slowly swelling with the breath
+    float pr = length(p0);
+    float pr0 = 0.011 + 0.005 * bre;
+    float pt = exp(-pr*pr / (pr0*pr0)) + 0.35 * exp(-pr*pr / (pr0*pr0*9.0));
+    O.rgb = mix(O.rgb, vec3(1.0), clamp(pt, 0.0, 1.0) * smoothstep(0.3, 0.9, dive));
   }
   if(circ > 0.001){
     // a soft blue halo around the white ball, so it glows on the light paper
@@ -1047,7 +1050,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 128, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
@@ -1121,7 +1124,7 @@ void main(){
   let paused = false, t = 0, last = performance.now();
   let intro = true, startedAt = 0;
   const BRM = { v: 0 };
-  const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 };
+  const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 }, TR = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
   // once you press "Let's breathe" the shape is final: no more mouse / drag / wheel changes
   const locked = () => document.body.classList.contains("breathe") || document.body.classList.contains("guided");
@@ -1155,7 +1158,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797262359";
+  const BUILD = "b-1797265297";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1408,11 +1411,19 @@ void main(){
     gl.uniform2f(U.R, canvas.width, canvas.height);
     gl.uniform1f(U.T, t);
     // a new symmetry only starts melting in once the previous melt has finished — never a jump half-way
-    if (S.segments !== SEGX.cur && (SEGX.cur === undefined || SEGX.k < 0.03)) { SEGX.prev = SEGX.cur === undefined ? S.segments : SEGX.cur; SEGX.cur = S.segments; SEGX.k = SEGX.prev === SEGX.cur ? 0 : 1; }
-    SEGX.k *= Math.pow(0.012, dt); if (SEGX.k < 0.002) SEGX.k = 0;   // ~1.5 s melt                       // ~1 s melt from the old symmetry into the new
-    gl.uniform1f(U.seg, SEGX.cur); gl.uniform1f(U.seg2, SEGX.prev || SEGX.cur); gl.uniform1f(U.segK, SEGX.k);
+    // ONE transition for the whole form: symmetry, arrangement and number of blobs change together, as a single
+    // soft crossfade. A new form waits until the mouse has rested on it a moment and until the running melt has
+    // finished — so forms never jump onto each other, and nothing pops in half-way.
+    {
+      const want = [S.segments, S.seed, S.blobs], key = want.join();
+      if (TR.cur === undefined) { TR.cur = want; TR.old = want; TR.key = key; }
+      if (key !== TR.wantKey) { TR.wantKey = key; TR.wantAt = now; }
+      if (TR.k === 0 && key !== TR.key && now - TR.wantAt > 140) { TR.old = TR.cur; TR.cur = want; TR.key = key; TR.k = 1; TR.t0 = now; }
+      if (TR.k > 0) { const p = Math.min(1, (now - TR.t0) / 1000); TR.k = p >= 1 ? 0 : 1 - p * p * (3 - 2 * p); }
+      SEGX.cur = TR.cur[0]; SEGX.prev = TR.old[0]; SEGX.k = TR.k;
+    }
+    gl.uniform1f(U.seg, TR.cur[0]); gl.uniform1f(U.seg2, TR.old[0]); gl.uniform1f(U.segK, TR.k); gl.uniform1f(U.nb, TR.cur[2]); gl.uniform1f(U.nb2, TR.old[2]);
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
-    gl.uniform1f(U.nb, S.blobs);
     gl.uniform1f(U.spread, smooth.spread);
     gl.uniform1f(U.soft, smooth.softness);
     ["stretch","sizeMix","motion","twist","warp","sharp"].forEach(k => gl.uniform1f(U[k], smooth[k]));
@@ -1434,17 +1445,16 @@ void main(){
     // the tunnel follows the breath itself: breathing in, the shapes rise out towards you and grow;
     // breathing out, they sink back inside. A very slow drift underneath keeps it alive.
     const bOpen = Math.max(0, Math.min(1, (breath.k - OUT.to) / (IN.to - OUT.to)));
-    DIVE.b = (DIVE.b ?? bOpen); DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.08, dt));
-    DIVE.t += dt * 0.07 * DIVE.v;   // a slow, endless flow of new copies from the centre
-    gl.uniform1f(U.diveT, DIVE.t + 0.5 * DIVE.b);   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
+    DIVE.b = (DIVE.b ?? bOpen); const pb = DIVE.b; DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.08, dt));
+    // the flow always goes the same way, inward into the shape: the inhale AND the exhale both carry you in
+    DIVE.t += dt * 0.07 * DIVE.v + Math.abs(DIVE.b - pb) * 0.5;
+    gl.uniform1f(U.diveT, DIVE.t);   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
     gl.uniform1f(U.bre, DIVE.b);
     { const r = $("step3").getBoundingClientRect(), m = Math.min(innerWidth, innerHeight);
       gl.uniform2f(U.textHole, (r.width / 2 + 70) / m * Math.SQRT2, (r.height / 2 + 60) / m * Math.SQRT2); }
     // seed changes melt over ~0.9s
     // a new arrangement melts in; if one arrives mid-melt, the side that is showing more stays (no snapping)
-    if (S.seed !== SEED.b && SEED.k === 0) { SEED.a = SEED.b; SEED.b = S.seed; SEED.k = 0.0001; SEED.t0 = now; }   // waits for the running blend: no jump half-way
-    if (SEED.k > 0) { const p = Math.min(1, (now - SEED.t0) / 900); SEED.k = Math.max(0.0001, p * p * (3 - 2 * p)); if (p >= 1) { SEED.a = SEED.b; SEED.k = 0; } }
-    gl.uniform1f(U.seed, SEED.a); gl.uniform1f(U.seed2, SEED.b); gl.uniform1f(U.seedK, SEED.k);
+    gl.uniform1f(U.seed, TR.cur[1]); gl.uniform1f(U.seed2, TR.old[1]); gl.uniform1f(U.seedK, 0);
     gl.uniform3fv(U.paper, smooth.c.paper);
     gl.uniform3fv(U.c1, smooth.c.c1);
     gl.uniform3fv(U.c2, smooth.c.c2);
@@ -1489,7 +1499,7 @@ void main(){
           // the shape glides to its new form over ~1s, so measure once it has settled (and once more to be sure)
           ++NORM.frame;
           // the form is changing while any part of it is still gliding or melting (and for a moment after)
-          const morphing = SEGX.k > 0 || SEED.k > 0 || S.segments !== SEGX.cur || S.seed !== SEED.b ||
+          const morphing = TR.k > 0 || [S.segments, S.seed, S.blobs].join() !== TR.key ||
             ["spread","stretch","sizeMix","warp"].some(k => Math.abs(smooth[k] - S[k]) > 0.01);
           if (morphing) NORM.changedAt = now;
           if (NORM.needRef) return true;
@@ -1800,7 +1810,7 @@ void main(){
   // ---------- step 4: breathing — inhale 4 (expand) · exhale 6 (shrink) ×4 → message 5s → ×5 more ----------
   const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 1.45, dir: 1 };   // breathing in, the shape grows   // breathing in, we sink deep into the shape
   const OUT = { label: "Exhale for", count: 6, dur: 6000, to: 0.85, dir: -1 };   // breathing out, it draws back   // breathing out, it draws back and we see it whole
-  const MSG = { label: "Let’s repeat for 5 more times", count: 0, dur: 5000, to: 1, dir: 0 };
+  const MSG = { label: "", count: 0, dur: 4000, to: 1, dir: 0 };
   const END = { label: "", count: 0, dur: 3000, to: 1, dir: 0, end: true };
   const PROGRAM = [];
   // each body area has its own rhythm: seconds in, seconds out, number of breaths
@@ -1816,12 +1826,14 @@ void main(){
     const R = RHYTHMS[part] || RHYTHMS["Whole Body"];
     IN.count = R.inn; IN.dur = R.inn * 1000;
     OUT.count = R.out; OUT.dur = R.out * 1000;
-    const first = Math.floor(R.reps / 2), rest = R.reps - first;   // a pause message halfway
-    MSG.label = `You’re doing well. Let’s breathe together ${rest} more ${rest === 1 ? "time" : "times"}`;
+    // after every 4 breaths, a short pause tells how many are left
     PROGRAM.length = 0;
-    for (let i = 0; i < first; i++) PROGRAM.push(IN, OUT);
-    PROGRAM.push(MSG);
-    for (let i = 0; i < rest; i++) PROGRAM.push(IN, OUT);
+    for (let i = 1; i <= R.reps; i++) {
+      PROGRAM.push(IN, OUT);
+      const left = R.reps - i;
+      if (i % 4 === 0 && left > 0) PROGRAM.push({ ...MSG, msg: true,
+        label: left === 1 ? "You’re doing well. Just one more breath" : `You’re doing well. ${left} more breaths to go` });
+    }
     PROGRAM.push(END);
     // one counting dot per breath
     $("dots").innerHTML = "<i></i>".repeat(R.reps);
@@ -1841,7 +1853,7 @@ void main(){
     breath.cur = st; breath.t0 = now; breath.from = breath.k; breath.n = st.count;
     // which of the nine breaths are we on (each inhale starts a new one)
     let cyc = -1; for (let i = 0; i <= breath.step; i++) if (PROGRAM[i] === IN) cyc++;
-    markDots(st === MSG || st.end ? -1 : cyc, cyc);
+    markDots(st.msg || st.end ? -1 : cyc, cyc);
     // fade the line out/in when the wording changes, numbers just tick
     const el = $("step4");
     el.style.transition = "opacity .15s ease"; el.style.opacity = 0;
