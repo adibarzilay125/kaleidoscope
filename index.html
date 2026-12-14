@@ -877,7 +877,7 @@ float formField(vec2 q, vec4 E[6], float sg){
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
     float al = dot(v, dir) / max(e.w, 0.2), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += 1.0 / (d2 + 0.1);                                                     // the same soft field as every blob
+    f += 1.6 / (d2 + 0.35);                                                    // a softer field: no hard, over-strong cores — everything melts
   }
   return f;
 }   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
@@ -1178,6 +1178,26 @@ void main(){
     [4,  [[0, 0, 0.12, 1], [0.40, 1, 0.09, 0.4]]],                                  // core in four arcs
     [20, [[0.35, 0, 0.03, 7], [0, 0, 0.10, 1]]],                                    // sea urchin
     [6,  [[0.20, 0, 0.07, 1.8], [0.38, 1, 0.09, 2], [0.56, 0, 0.08, 1.6]]],         // three layers of petals
+    [7,  [[0.30, 0, 0.12, 2.4], [0.48, 1, 0.05, 1]]],                               // petals with dew
+    [5,  [[0.22, 1, 0.08, 1], [0.42, 0, 0.11, 1.3]]],                               // pentagon bloom
+    [9,  [[0.38, 0.5, 0.06, 2.2], [0, 0, 0.12, 1]]],                                // twin rays round a heart
+    [3,  [[0.36, 0, 0.10, 1], [0.36, 1, 0.06, 1], [0, 0, 0.07, 1]]],                // triangle of pearls
+    [12, [[0.30, 0, 0.05, 3], [0.52, 1, 0.05, 1.5]]],                               // clock
+    [6,  [[0.45, 0, 0.06, 0.5], [0.25, 1, 0.08, 1.4]]],                             // star inside a ring
+    [8,  [[0.48, 0, 0.09, 1.2], [0.24, 0, 0.06, 1.2], [0, 0, 0.08, 1]]],            // compass
+    [4,  [[0.25, 0.5, 0.08, 1.2], [0.48, 0, 0.07, 2.4]]],                           // kite
+    [10, [[0.44, 0, 0.08, 0.45], [0.22, 1, 0.06, 1]]],                              // ring and inner pearls
+    [5,  [[0.42, 0.3, 0.06, 1], [0.25, 0, 0.09, 1.6]]],                             // starfish with dots
+    [16, [[0.40, 0, 0.04, 1], [0.25, 1, 0.04, 1], [0, 0, 0.12, 1]]],                // galaxy
+    [6,  [[0.18, 1, 0.09, 1], [0.42, 0, 0.09, 2.6]]],                               // ice star
+    [3,  [[0.45, 0.5, 0.08, 2.0], [0.22, 0, 0.10, 1.2]]],                           // propeller bloom
+    [11, [[0.36, 0, 0.06, 2.0], [0.52, 0, 0.04, 1]]],                               // dandelion
+    [8,  [[0.30, 0.5, 0.06, 1.2], [0.50, 0.5, 0.05, 2.0]]],                         // octagon lace
+    [4,  [[0.20, 0, 0.10, 1], [0.42, 0, 0.06, 1], [0.42, 1, 0.08, 1.4]]],           // cross of pearls
+    [14, [[0.48, 0.5, 0.04, 2.2], [0.30, 0, 0.05, 1]]],                             // fringe
+    [7,  [[0.16, 0, 0.05, 1], [0.34, 1, 0.08, 1.5], [0.54, 0, 0.06, 1]]],           // woven star
+    [5,  [[0.32, 0, 0.14, 1.4], [0.55, 1, 0.04, 1]]],                               // rose
+    [9,  [[0.26, 1, 0.05, 1], [0.44, 0, 0.08, 1.8], [0, 0, 0.10, 1]]],              // chrysanthemum
   ].map(([seg, e]) => ({ seg, e }));
   const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 }, TR = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
@@ -1213,7 +1233,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797268343";
+  const BUILD = "b-1797268791";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2515,7 +2535,7 @@ void main(){
     // heading for the back button doesn't change anything: that corner is a calm zone
     for (const id of ["stepBack", "musicBtn", "infoBtn"]) {                 // calm zones around the corner buttons
       const bb = $(id).getBoundingClientRect();
-      if (Math.hypot(ev.clientX - (bb.left + bb.width / 2), ev.clientY - (bb.top + bb.height / 2)) < Math.max(140, innerWidth * 0.09)) return;
+      if (Math.hypot(ev.clientX - (bb.left + bb.width / 2), ev.clientY - (bb.top + bb.height / 2)) < 90) return;   // small, so the corner forms can still be reached
     }
     if (G.lock > 0) { G.lock -= Math.hypot(ev.movementX || 0, ev.movementY || 0); return; }   // keep the earlier answer for now
     const m = Math.min(innerWidth, innerHeight);
@@ -2550,10 +2570,10 @@ void main(){
       // a library of distinct forms, one per place on the page (an 8 × 6 grid → 48 places, 46 forms).
       // All share one language: perfect kaleidoscope symmetry (rotational + mirror, no twist), the same blur, the same soft motion.
       // [segments, blobs, spread, sizeMix, stretch, seed]  — or an orbital cloud {o: …}
-      // 30 designed forms on a 6 × 5 map of the page — every place its own form, neighbours always different
-      const cx = Math.min(5, Math.floor(u * 6)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
+      // 50 designed forms on a 10 × 5 map of the page — every place its own form, neighbours always different
+      const cx = Math.min(9, Math.floor(u * 10)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
       const fi = (cell * 7 + 3) % FORMS.length;
-      setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 0.85); setVal("sharp", 0);
+      setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 1.2); setVal("sharp", 0);   // softer: long, melting transitions inside every form
       setVal("motion", +(1.1 + 0.7 * wave(TAU * u * 1.5 + v)).toFixed(2));
       S.orb = 0; S.form = fi;
       setVal("segments", FORMS[fi].seg);
