@@ -1158,7 +1158,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797266999";
+  const BUILD = "b-1797267045";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1445,10 +1445,11 @@ void main(){
     // the tunnel follows the breath itself: breathing in, the shapes rise out towards you and grow;
     // breathing out, they sink back inside. A very slow drift underneath keeps it alive.
     const bOpen = Math.max(0, Math.min(1, (breath.k - OUT.to) / (IN.to - OUT.to)));
-    DIVE.b = (DIVE.b ?? bOpen); const pb = DIVE.b; DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.08, dt));
-    // the flow always goes the same way, inward into the shape: the inhale AND the exhale both carry you in
-    DIVE.t += dt * 0.07 * DIVE.v + Math.abs(DIVE.b - pb) * 0.5;
-    gl.uniform1f(U.diveT, DIVE.t);   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
+    DIVE.b = (DIVE.b ?? bOpen); DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.0005, dt));   // follows the count closely
+    // the shape breathes WITH the count: on the inhale everything opens outward, on the exhale it all draws back in.
+    // Only a very slow drift underneath, so the breath is what you see.
+    DIVE.t += dt * 0.015 * DIVE.v;
+    gl.uniform1f(U.diveT, DIVE.t + 0.9 * DIVE.b);   // inhale → copies grow outward, exhale → they come back in   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
     gl.uniform1f(U.bre, DIVE.b);
     { const r = $("step3").getBoundingClientRect(), m = Math.min(innerWidth, innerHeight);
       gl.uniform2f(U.textHole, (r.width / 2 + 70) / m * Math.SQRT2, (r.height / 2 + 60) / m * Math.SQRT2); }
