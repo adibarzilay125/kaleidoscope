@@ -858,7 +858,29 @@ float vnoise(vec2 p){
   return mix(mix(hn(i), hn(i + vec2(1,0)), u.x), mix(hn(i + vec2(0,1)), hn(i + vec2(1,1)), u.x), u.y);
 }
 float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 3; i++){ v += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
-uniform float seg2, segK, nb2;   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
+uniform float seg2, segK, nb2;
+// designed forms: up to 6 elements inside one mirror-wedge — (distance from centre, angle across the wedge 0…1,
+// size, drawn-out along the ray) — so every form is truly different, yet all share the same soft language
+uniform vec4 EA[6]; uniform vec4 EB[6]; uniform float fmA, fmB, fkA, fkB;
+float formField(vec2 q, vec4 E[6], float sg){
+  float f = 0.0, hw = 3.14159265 / sg;
+  for(int i = 0; i < 6; i++){
+    vec4 e = E[i];
+    if(e.z <= 0.0) continue;
+    float k = float(i);
+    float dist = e.x * (1.0 + 0.07*motion*sin(T*0.7 + k*1.3));                 // constant, gentle motion
+    float wob = (e.y > 0.02 && e.y < 0.98) ? 0.12*motion*sin(T*0.5 + k*2.1) : 0.0;
+    float ang = clamp((e.y + wob) * hw, 0.0, hw);
+    vec2 c = dist * vec2(cos(ang), sin(ang));
+    float rad = e.z * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    vec2 v = q - c;
+    vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
+    float al = dot(v, dir) / max(e.w, 0.2), ac = dot(v, vec2(-dir.y, dir.x));
+    float d2 = (al*al + ac*ac) / (rad*rad);
+    f += 1.0 / (d2 + 0.1);                                                     // the same soft field as every blob
+  }
+  return f;
+}   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
 vec2 foldN(vec2 uv, float n){
   float s = 6.28318/n;
   float r = length(uv);
@@ -940,11 +962,11 @@ void main(){
   }
   // two arrangements of blobs (two seeds) blended, so a new arrangement melts in instead of jumping
   // the form you are on; the previous form melts out as ONE whole (its symmetry, arrangement and blobs together)
-  float f = blobs(q, seed, nb) * 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
+  float f = fmA > 0.5 ? formField(q, EA, seg) * fkA : blobs(q, seed, nb) * 0.33*pow(2.0/max(nb, 1.0), 0.65);   // more blobs → same overall size, just more structure
   if(segK > 0.001){                       // the old symmetry dissolves into the new one — no snapping, no new lines
     vec2 qo = foldN(uv, seg2);
     if(warp > 0.001){ vec2 wq = qo*2.2; qo += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5); }
-    f = mix(f, blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
+    f = mix(f, fmB > 0.5 ? formField(qo, EB, seg2) * fkB : blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
   }
   vec4 tunnel = vec4(0.0);
   if(dive > 0.001){
@@ -958,7 +980,7 @@ void main(){
     vec2 tv = p0 * zoom;
     float L = log(2.2);
     float ph = fract(diveT);
-    float K = 0.33*pow(2.0/max(nb, 1.0), 0.65);
+    float K = fmA > 0.5 ? fkA : 0.33*pow(2.0/max(nb, 1.0), 0.65);
     for(int j = 0; j < 4; j++){
       float pos = float(j) + ph;                     // 0 (just born, tiny) … 4 (huge, gone)
       float sc = exp((pos - 2.0) * L);               // pos 2 = the size of the shape you chose
@@ -968,7 +990,7 @@ void main(){
         vec2 wq = q2*2.2;
         q2 += warp*0.3*(vec2(fbm(wq + vec2(T*0.1, 0.0)), fbm(wq + vec2(5.2, 1.3) - T*0.08)) - 0.5);
       }
-      float f2 = blobs(q2, seed, nb);
+      float f2 = fmA > 0.5 ? formField(q2, EA, seg) : blobs(q2, seed, nb);
       if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.0, 1.2, pos) * (1.0 - smoothstep(2.6, 4.0, pos));
@@ -1050,7 +1072,7 @@ void main(){
   const pl = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2"]
+  ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides","orb","oA","oB","oC","seg2","segK","nb2","EA","EB","fmA","fmB","fkA","fkB"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
   const MS = 128, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
@@ -1091,7 +1113,7 @@ void main(){
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
     let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
-    if (!asBall && onShape && Math.abs(smooth.spread - Math.min(1, S.spread)) < 0.03 && Math.abs(smooth.stretch - S.stretch) < 0.03) {
+    if (false && !asBall && onShape && Math.abs(smooth.spread - Math.min(1, S.spread)) < 0.03 && Math.abs(smooth.stretch - S.stretch) < 0.03) {
       const rp = r / 5 * MS; let inside = 0, solid = 0;
       for (let y = 0; y < MS; y++) for (let x = 0; x < MS; x++) {
         const d2 = (x - c) * (x - c) + (y - c) * (y - c);
@@ -1124,6 +1146,39 @@ void main(){
   let paused = false, t = 0, last = performance.now();
   let intro = true, startedAt = 0;
   const BRM = { v: 0 };
+  // 30 designed forms, each truly its own: [segments, elements] — element = [distance, angle across wedge 0…1, size, drawn-out]
+  const FORMS = [
+    [8,  [[0.35, 0, 0.13, 2.2], [0, 0, 0.10, 1]]],                                  // lotus
+    [6,  [[0.40, 0, 0.12, 2.0], [0.30, 1, 0.09, 1.8]]],                             // double lotus
+    [12, [[0.45, 0, 0.06, 1]]],                                                     // ring of pearls
+    [10, [[0.52, 0, 0.06, 1], [0.28, 1, 0.05, 1]]],                                 // two rings of pearls
+    [12, [[0.40, 0, 0.04, 6], [0, 0, 0.09, 1]]],                                    // sunburst
+    [5,  [[0.30, 0, 0.12, 3.0]]],                                                   // five-pointed star
+    [4,  [[0.30, 0, 0.17, 1.3]]],                                                   // quatrefoil
+    [3,  [[0.28, 0, 0.18, 1.1]]],                                                   // trefoil
+    [6,  [[0.25, 0, 0.05, 5], [0.50, 0, 0.07, 1], [0.38, 0.6, 0.04, 1]]],           // snowflake
+    [16, [[0.45, 0, 0.07, 0.4], [0, 0, 0.12, 1]]],                                  // halo ring with a heart
+    [8,  [[0.22, 1, 0.07, 1], [0.40, 0, 0.10, 1.6], [0.56, 1, 0.05, 1]]],           // mandala
+    [14, [[0.42, 0, 0.06, 2.5], [0, 0, 0.17, 1]]],                                  // sunflower
+    [6,  [[0.32, 0.5, 0.09, 1], [0.32, 0, 0.09, 1], [0, 0, 0.06, 1]]],             // honeycomb
+    [5,  [[0.35, 0.5, 0.09, 2.5]]],                                                 // paired petals
+    [3,  [[0.32, 0.5, 0.12, 1.6], [0, 0, 0.08, 1]]],                                // six wings
+    [5,  [[0.40, 0, 0.07, 1], [0.22, 0, 0.10, 2.2], [0.40, 1, 0.05, 1]]],           // star flower
+    [6,  [[0.45, 0, 0.12, 0.35]]],                                                  // ring of arcs
+    [9,  [[0.50, 0, 0.05, 3.5], [0.25, 0, 0.12, 1]]],                               // crown
+    [7,  [[0.50, 0, 0.05, 1], [0.32, 1, 0.05, 1], [0.15, 0, 0.04, 1]]],             // constellation
+    [6,  [[0.32, 0, 0.13, 1.9], [0.12, 1, 0.04, 1], [0.56, 0, 0.03, 1]]],           // flower with stamens
+    [4,  [[0.36, 0.35, 0.10, 1]]],                                                  // open clover
+    [8,  [[0.20, 0, 0.05, 1], [0.36, 0, 0.07, 1], [0.56, 0, 0.09, 1]]],             // growing beads
+    [12, [[0, 0, 0.20, 1], [0.56, 0, 0.04, 1]]],                                    // moon with a ring of stars
+    [3,  [[0.40, 0, 0.06, 4.5], [0.20, 1, 0.09, 1]]],                               // triple spear
+    [10, [[0.30, 0.5, 0.05, 2.5], [0.50, 0, 0.06, 1]]],                             // lace
+    [4,  [[0.38, 0, 0.08, 3], [0.30, 1, 0.12, 1]]],                                 // square flower
+    [18, [[0.42, 0.5, 0.05, 1.8]]],                                                 // wreath
+    [4,  [[0, 0, 0.12, 1], [0.40, 1, 0.09, 0.4]]],                                  // core in four arcs
+    [20, [[0.35, 0, 0.03, 7], [0, 0, 0.10, 1]]],                                    // sea urchin
+    [6,  [[0.20, 0, 0.07, 1.8], [0.38, 1, 0.09, 2], [0.56, 0, 0.08, 1.6]]],         // three layers of petals
+  ].map(([seg, e]) => ({ seg, e }));
   const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 }, TR = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
   // once you press "Let's breathe" the shape is final: no more mouse / drag / wheel changes
@@ -1158,7 +1213,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797267045";
+  const BUILD = "b-1797267540";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1415,7 +1470,7 @@ void main(){
     // soft crossfade. A new form waits until the mouse has rested on it a moment and until the running melt has
     // finished — so forms never jump onto each other, and nothing pops in half-way.
     {
-      const want = [S.segments, S.seed, S.blobs], key = want.join();
+      const want = [S.segments, S.seed, S.blobs, S.form == null ? -1 : S.form], key = want.join();
       if (TR.cur === undefined) { TR.cur = want; TR.old = want; TR.key = key; }
       if (key !== TR.wantKey) { TR.wantKey = key; TR.wantAt = now; }
       if (TR.k === 0 && key !== TR.key && now - TR.wantAt > 60) { TR.old = TR.cur; TR.cur = want; TR.key = key; TR.k = 1; TR.t0 = now; }
@@ -1423,6 +1478,11 @@ void main(){
       SEGX.cur = TR.cur[0]; SEGX.prev = TR.old[0]; SEGX.k = TR.k;
     }
     gl.uniform1f(U.seg, TR.cur[0]); gl.uniform1f(U.seg2, TR.old[0]); gl.uniform1f(U.segK, TR.k); gl.uniform1f(U.nb, TR.cur[2]); gl.uniform1f(U.nb2, TR.old[2]);
+    { const pack = (i) => { const a = new Float32Array(24), F = FORMS[i]; if (F) F.e.forEach((e, j) => a.set(e, j * 4)); return a; };
+      const fa = TR.cur[3], fb = TR.old[3];
+      gl.uniform1f(U.fmA, fa >= 0 ? 1 : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 : 0);
+      if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1f(U.fkA, 0.33 * Math.pow(2 / FORMS[fa].e.length, 0.65)); }
+      if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1f(U.fkB, 0.33 * Math.pow(2 / FORMS[fb].e.length, 0.65)); } }
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
     gl.uniform1f(U.spread, smooth.spread);
     gl.uniform1f(U.soft, smooth.softness);
@@ -1500,7 +1560,7 @@ void main(){
           // the shape glides to its new form over ~1s, so measure once it has settled (and once more to be sure)
           ++NORM.frame;
           // the form is changing while any part of it is still gliding or melting (and for a moment after)
-          const morphing = TR.k > 0 || [S.segments, S.seed, S.blobs].join() !== TR.key ||
+          const morphing = TR.k > 0 || [S.segments, S.seed, S.blobs, S.form == null ? -1 : S.form].join() !== TR.key ||
             ["spread","stretch","sizeMix","warp"].some(k => Math.abs(smooth[k] - S[k]) > 0.01);
           if (morphing) NORM.changedAt = now;
           if (NORM.needRef) return true;
@@ -1641,6 +1701,7 @@ void main(){
 
   // New shape: a fresh random point — always soft, merging blobs
   function newShape() {
+    S.form = null;
     S.seed = Math.round(Math.random() * 1000) / 10;
     setVal("segments", Math.round(r(3, 14)));
     setVal("blobs", Math.round(r(1, 9)));
@@ -2487,32 +2548,13 @@ void main(){
       // a library of distinct forms, one per place on the page (an 8 × 6 grid → 48 places, 46 forms).
       // All share one language: perfect kaleidoscope symmetry (rotational + mirror, no twist), the same blur, the same soft motion.
       // [segments, blobs, spread, sizeMix, stretch, seed]  — or an orbital cloud {o: …}
-      const LIB = [
-        [3, 2, 0.45, 0.6, 0.0, 11], [3, 3, 0.8, 1.6, 0.35, 23], [4, 1, 0.6, 1.0, 0.0, 5],  [4, 2, 0.75, 1.8, 0.0, 41],
-        [4, 3, 0.35, 0.5, 0.5, 17], [5, 1, 0.7, 1.0, 0.55, 29], [5, 2, 0.5, 1.2, 0.0, 63], [5, 3, 0.3, 0.4, 0.0, 8],
-        [5, 4, 0.85, 1.9, 0.2, 71], [6, 1, 0.55, 1.0, 0.0, 13], [6, 2, 0.8, 0.5, 0.6, 37], [6, 3, 0.45, 1.5, 0.0, 52],
-        [6, 2, 0.95, 1.9, 0.0, 88], [7, 2, 0.6, 0.8, 0.3, 19], [7, 3, 0.4, 1.7, 0.0, 47], [8, 1, 0.7, 1.0, 0.65, 31],
-        [8, 2, 0.5, 0.6, 0.0, 59], [8, 3, 0.85, 1.4, 0.0, 77], [8, 4, 0.3, 0.3, 0.4, 3],  [9, 2, 0.65, 1.1, 0.0, 66],
-        [10, 1, 0.75, 1.0, 0.5, 27], [10, 2, 0.4, 1.6, 0.0, 91], [10, 3, 0.9, 0.5, 0.0, 14], [12, 1, 0.6, 1.0, 0.0, 39],
-        [12, 2, 0.8, 0.3, 0.55, 54], [12, 3, 0.5, 1.2, 0.0, 72], [4, 2, 0.9, 0.4, 0.0, 9],   [3, 2, 0.85, 1.0, 0.3, 43],
-        [5, 2, 0.9, 0.3, 0.0, 61],  [7, 1, 0.75, 0.3, 0.0, 25], [9, 1, 0.7, 0.2, 0.0, 83],
-        [3, 1, 0.9, 1.0, 0.4, 101], [3, 4, 0.6, 1.2, 0.0, 102], [4, 4, 0.7, 0.6, 0.0, 103], [4, 2, 0.85, 1.0, 0.3, 104],
-        [5, 3, 0.75, 1.0, 0.3, 105], [6, 4, 0.6, 0.5, 0.0, 106], [6, 1, 0.9, 1.0, 0.35, 107], [7, 3, 0.5, 0.9, 0.0, 118],
-        [7, 4, 0.8, 1.3, 0.0, 109], [8, 2, 0.95, 1.5, 0.2, 110], [9, 3, 0.55, 0.7, 0.0, 111], [10, 4, 0.7, 0.4, 0.0, 112],
-        [11, 2, 0.6, 1.0, 0.25, 113], [11, 1, 0.8, 1.0, 0.0, 114], [12, 4, 0.9, 0.6, 0.0, 115],
-      ];
-      const cx = Math.min(7, Math.floor(u * 8)), cy = Math.min(5, Math.floor(v * 6)), cell = cx * 6 + cy;   // 8 × 6 places
-      const P = LIB[(cell * 7 + 3) % LIB.length];                       // scattered, so neighbours differ
+      // 30 designed forms on a 6 × 5 map of the page — every place its own form, neighbours always different
+      const cx = Math.min(5, Math.floor(u * 6)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
+      const fi = (cell * 7 + 3) % FORMS.length;
       setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 0.85); setVal("sharp", 0);
       setVal("motion", +(1.1 + 0.7 * wave(TAU * u * 1.5 + v)).toFixed(2));
-      if (P.o) {
-        S.orb = 1; S.oA = P.o[0]; S.oB = P.o[1]; S.oC = P.o[2];
-        setVal("blobs", 2); setVal("spread", 0.5); setVal("stretch", 0); setVal("sizeMix", 1);
-      } else {
-        S.orb = 0;
-        S.seed = P[5];
-        setVal("segments", P[0]); setVal("blobs", P[1]); setVal("spread", P[2]); setVal("sizeMix", P[3]); setVal("stretch", P[4]);
-      }
+      S.orb = 0; S.form = fi;
+      setVal("segments", FORMS[fi].seg);
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
