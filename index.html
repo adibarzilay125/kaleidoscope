@@ -1050,7 +1050,7 @@ void main(){
   // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
   // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
   float fBall = 0.0;
-  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = 0.55 * fBall + 0.45 * 6.0 * pow(f / (f + 0.4), 2.0); }   // the ball's order of colours, shaped by the form's own structure
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.045/(rbb*rbb + 0.008); fc = 0.55 * fBall + 0.45 * 6.0 * pow(f / (f + 0.4), 2.0); }   // the ball's order of colours, shaped by the form's own structure
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, mix(1.15 + sw*0.6, 3.4, fmA), fc));   // forms: much longer melts from outside to inside
   col = mix(col, c1, smoothstep(mix(0.55, 1.2, fmA), mix(2.4 + sw*0.9, 6.5, fmA), fc));
@@ -1060,6 +1060,9 @@ void main(){
   // the form is a single special halo, everything melting into everything
   float gF = f / (f + 0.25);
   float haloF = pow(gF, 1.1);
+  // all your colours, always: the colour ball's own heart glows softly at the centre of every form,
+  // so the outer, the middle AND the deep colour are there in every shape, at every step
+  haloF = max(haloF, pow(smoothstep(0.05, 7.0, fBall), 0.8) * 0.9);   // a soft heart, no edge
   // like the glowing circles on the opening page: every part carries a soft light inside it
   // (no added light: the form shows exactly the colours you chose, nothing mixed in)
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
@@ -1287,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797287718";
+  const BUILD = "b-1797287983";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
