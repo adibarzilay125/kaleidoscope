@@ -324,6 +324,13 @@
   #needColor.on { opacity: .75; }
   /* body question: six small lotus marks scattered on the page, head at the top … whole body at the bottom */
   #chakras { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  /* speed question: "slow" at the left edge, "fast" at the right — the hand's position between them is the pace */
+  #paceHints { position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; justify-content: space-between;
+    padding: 0 calc(30 * min(1px, 0.06614vw)); pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1.2s ease; }
+  #paceHints span { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(8px, calc(10 * min(1px, 0.06614vw)));
+    letter-spacing: .12em; color: var(--ink); opacity: .7;
+    text-shadow: 0 0 1px #fff, 0 0 4px #fff, 0 0 10px rgba(255,255,255,.9), 0 0 18px rgba(255,255,255,.7); }
+  body.onspeed #paceHints { opacity: 1; transition-delay: .8s; }
   /* the marks come up slowly, one after another, and then float gently in place */
   .chakra { opacity: 0; transition: opacity 2.2s ease; animation: chakraFloat 7s ease-in-out infinite alternate; }
   body.onbody .chakra { opacity: 1; }
@@ -513,6 +520,7 @@
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
   <div id="chakras" aria-label="Where does it sit in your body"></div>
+  <div id="paceHints" aria-hidden="true"><span>slow</span><span>fast</span></div>
   <p id="needColor" class="glass" aria-live="polite">Search before continuing</p>
   <p id="bodyLabel" class="glass" aria-live="polite"></p>
   <p id="q3" class="gq glowtxt">And is it still, or restless ? Is it moving fast or slow ?</p>
@@ -1201,6 +1209,8 @@ void main(){
     gl.uniform1f(U.mRad, 0.1 + mouse.pulse * 0.02);
     // body question: glide to the chosen height and breathe in that area's rhythm (back to centre otherwise)
     {
+      const onSpeedStep = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "speed";
+      if (document.body.classList.contains("onspeed") !== onSpeedStep) document.body.classList.toggle("onspeed", onSpeedStep);
       const onBodyStep = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur() && cur().key === "body";
       if (document.body.classList.contains("onbody") !== onBodyStep) {
         document.body.classList.toggle("onbody", onBodyStep);
@@ -2169,34 +2179,33 @@ void main(){
     } else if (cur().key === "body") {
       // nothing on hover: the six marks on the page are clicked instead
     } else if (cur().key === "speed") {
-      // tempo: the shape takes on the pace of your hand — move fast and it moves fast, glide and it slows.
-      // When you stop, it keeps the last pace.
-      const now = performance.now(), dt = Math.max(8, now - (G.lastMove || now - 16));
-      const v = Math.hypot(ev.clientX - (G.lastX ?? ev.clientX), ev.clientY - (G.lastY ?? ev.clientY)) / dt * 1000;  // px/s
-      G.lastX = ev.clientX; G.lastY = ev.clientY; G.lastMove = now;
-      G.pace = (G.pace ?? 0.4) * 0.7 + Math.min(1, v / 1400) * 0.3;
-      t = G.pace;
-      setVal("gentle", +(0.95 - 0.9 * t).toFixed(2));          // speed = 3 − 2.9·gentle
-      setVal("spin", Math.round(2 + 34 * t));                     // only tempo & turning — the form itself stays exactly as made
+      // tempo, read clearly from left to right: far left = almost still, far right = fast and turning.
+      // (the words "slow" and "fast" sit at the two edges of the page while this question is on)
+      const u = Math.max(0, Math.min(1, ev.clientX / innerWidth));
+      t = u;
+      setVal("gentle", +(1 - u).toFixed(2));                     // speed = 3 − 2.9·gentle → 0.1 … 3
+      setVal("spin", Math.round(60 * Math.pow(u, 1.4)));          // only tempo & turning — the form itself stays exactly as made
     } else {
       // shape: the whole page is a map of forms — across (x) and down (y) blend different families of
       // soft shapes: few big petals, many fine rays, spirals, stretched streaks, melted clouds…
       const u = Math.max(0, Math.min(1, ev.clientX / innerWidth)), v = Math.max(0, Math.min(1, ev.clientY / innerHeight));
       t = u; G.t = 1 - u;
       const TAU = Math.PI * 2, wave = (k) => 0.5 + 0.5 * Math.sin(k);
-      setVal("segments", Math.round(2 + 12 * u));
-      // the page is also split into a 4×3 grid of arrangements: crossing into another cell melts the blobs
-      // into a different layout, so neighbouring areas give genuinely different forms
-      const cell = Math.min(3, Math.floor(u * 4)) * 3 + Math.min(2, Math.floor(v * 3));
-      S.seed = [40.5, 12.3, 77.7, 5.9, 63.1, 91.4, 28.8, 50.2, 3.3, 84.6, 19.9, 70.4][cell];
-      setVal("blobs", Math.round(2 + 6 * wave(TAU * (u + v) - 1.2)));
-      setVal("spread", +(0.15 + 0.8 * wave(TAU * v + Math.PI * u)).toFixed(2));
-      setVal("sizeMix", +(0.2 + 1.7 * wave(TAU * (v - u) * 0.75)).toFixed(2));
-      setVal("twist", +(3.2 * Math.sin(Math.PI * (2 * u - v)) * (0.3 + 0.7 * v)).toFixed(2));
-      setVal("stretch", +(0.55 * Math.max(0, Math.sin(Math.PI * (1.6 * v + 0.6 * u) - 0.6))).toFixed(2));
-      setVal("warp", +(0.75 * Math.max(0, Math.sin(Math.PI * (u + 1.3 * v) - 1.1))).toFixed(2));
+      // many more forms: the page is a fixed 8 × 5 grid of 40 arrangements. Each cell has its own seed and its
+      // own character (petal count, number & spread of blobs, twist, stretch, melt), blended with smooth
+      // drifts across the page — so every small move reveals another shape, always the same in the same place
+      const cx = Math.min(7, Math.floor(u * 8)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
+      const r = (k) => hsh(cell * 13 + k * 101 + 7);                    // fixed per-cell values (0…1)
+      S.seed = 3 + r(1) * 95;
+      setVal("segments", Math.round(2 + 14 * (0.5 * u + 0.5 * r(2))));
+      setVal("blobs", Math.round(2 + 8 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));
+      setVal("spread", +(0.1 + 0.9 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));
+      setVal("sizeMix", +(0.2 + 1.8 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));
+      setVal("twist", +((r(6) - 0.5) * 7 * (0.4 + 0.6 * v)).toFixed(2));
+      setVal("stretch", +(r(7) > 0.55 ? 0.7 * r(8) : 0.08 * r(8)).toFixed(2));
+      setVal("warp", +(r(9) > 0.6 ? 0.85 * r(10) : 0.1 * r(10)).toFixed(2));
       setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
-      setVal("softness", +(0.85 + 0.7 * wave(Math.PI * 4 * u + TAU * v)).toFixed(2));
+      setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
