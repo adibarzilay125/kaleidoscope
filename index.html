@@ -956,17 +956,21 @@ void main(){
   }
   // colour transitions widen with softness so the inner edges smear too
   float sw = max(0.0, soft - 1.0);
-  vec3 col = mix(c3, c2, smoothstep(0.25 - sw*0.1, 0.8 + sw*0.6, f));
-  col = mix(col, c1, smoothstep(0.8, 1.6 + sw*0.9, f));
+  // the shape carries the whole chosen colour, band by band like the ball: its dense cores would otherwise
+  // all turn into the inner colour, so for the kaleidoscope the colour scale is stretched over the form
+  float fc = mix(f*0.45, f, circ);
+  vec3 col = mix(c3, c2, smoothstep(0.2 - sw*0.1, 0.75 + sw*0.6, fc));
+  col = mix(col, c1, smoothstep(0.95, 1.9 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo *= clearZone;
   // a divine aura: the edge of the shape turns into white light, which spills out around it
   // and is set off by the faintest grey falloff, so the light reads even on the white page
   // the very outer fringe of the shape catches the light (its colours stay)
-  col = mix(col, vec3(1.0), (1.0 - smoothstep(0.12, 0.2, f)) * (1.0 - circ) * auraK * 0.6 * (1.0 - dive));
+  vec3 auraC = mix(glow, vec3(1.0), 0.3);   // the light around the shape is the chosen halo colour, like around the ball
+  col = mix(col, auraC, (1.0 - smoothstep(0.12, 0.2, f)) * (1.0 - circ) * auraK * 0.6 * (1.0 - dive));
   O = vec4(col * halo, halo);   // transparent outside the shape: the page paints the paper colour
   float aura = smoothstep(0.045, 0.13, f) * (1.0 - halo) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
-  O = vec4(O.rgb + vec3(1.0) * aura * (1.0 - O.a), O.a + aura * (1.0 - O.a));
+  O = vec4(O.rgb + auraC * aura * (1.0 - O.a), O.a + aura * (1.0 - O.a));
   float shade0 = smoothstep(0.02, 0.05, f) * (1.0 - smoothstep(0.05, 0.11, f)) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
   O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
   // during the breathing practice the tunnel sits on a ground of your own colours (not the white page),
@@ -1101,7 +1105,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797251094";
+  const BUILD = "b-1797251249";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
