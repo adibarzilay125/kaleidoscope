@@ -1235,7 +1235,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797269523";
+  const BUILD = "b-1797270015";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1495,8 +1495,8 @@ void main(){
       const want = [S.segments, S.seed, S.blobs, S.form == null ? -1 : S.form], key = want.join();
       if (TR.cur === undefined) { TR.cur = want; TR.old = want; TR.key = key; }
       if (key !== TR.wantKey) { TR.wantKey = key; TR.wantAt = now; }
-      if (TR.k === 0 && key !== TR.key && now - TR.wantAt > 60) { TR.old = TR.cur; TR.cur = want; TR.key = key; TR.k = 1; TR.t0 = now; }
-      if (TR.k > 0) { const p = Math.min(1, (now - TR.t0) / 600); TR.k = p >= 1 ? 0 : 1 - p * p * (3 - 2 * p); }
+      if (TR.k === 0 && key !== TR.key && now - TR.wantAt > 40) { TR.old = TR.cur; TR.cur = want; TR.key = key; TR.k = 1; TR.t0 = now; }
+      if (TR.k > 0) { const p = Math.min(1, (now - TR.t0) / 420); TR.k = p >= 1 ? 0 : 1 - p * p * (3 - 2 * p); }
       SEGX.cur = TR.cur[0]; SEGX.prev = TR.old[0]; SEGX.k = TR.k;
     }
     gl.uniform1f(U.seg, TR.cur[0]); gl.uniform1f(U.seg2, TR.old[0]); gl.uniform1f(U.segK, TR.k); gl.uniform1f(U.nb, TR.cur[2]); gl.uniform1f(U.nb2, TR.old[2]);
