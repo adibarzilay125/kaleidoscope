@@ -424,9 +424,9 @@
   /* ---- intro (landing) state ---- */
   /* the opening page: one abstract ink form across the whole page, in and out of focus */
   #landing { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; background: #fff;
-    opacity: 0; transform: scale(1.06); filter: blur(24px);
+    opacity: 0; transform: scale(1.1); filter: blur(40px);
     transition: opacity 2.4s ease, transform 3s cubic-bezier(.2,.7,.2,1), filter 2.4s ease; }
-  body.intro #landing { opacity: 1; transform: scale(1); filter: blur(0); transition-duration: 1.6s; }
+  body.intro #landing { opacity: 1; transform: scale(1.04); filter: blur(14px); transition-duration: 1.6s; }   /* soft all over
   #dot { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; will-change: transform;
     opacity: 0; transition: opacity .4s; direction: ltr; }
   @font-face { font-family: "Sharp"; src: url("fonts/Sharp.otf") format("opentype"); font-display: swap; }
@@ -1125,15 +1125,16 @@ void main(){
     vec2 q = uv - a;
     f += exp(-dot(q, q) / (r*r));                       // the swollen joints
     float d1 = seg(uv, a, b), d2 = seg(uv, a, c);
-    f += 0.8*exp(-d1*d1/0.0018) + 0.35*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.001);   // the strands between them, thinning in the middle
+    f += 0.8*exp(-d1*d1/0.0018) + 0.35*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.001);   // the strands between them
   }
-  // depth of field: some parts sharp, others far out of focus — drifting slowly
+  // blurred all over — never a hard edge — with some parts melting even further out of focus
   float focus = n2(uv*1.1 + vec2(T*0.03, -T*0.02));
-  float w = mix(0.012, 0.75, smoothstep(0.2, 0.8, focus));
-  float ink = smoothstep(0.55 - w, 0.55 + w*0.6, f);
-  ink *= mix(1.0, 0.55, smoothstep(0.6, 0.95, focus));   // the far, blurred parts are lighter, like haze
-  vec3 col = mix(vec3(1.0), vec3(0.035, 0.03, 0.035), ink);
-  gl_FragColor = vec4(col, 1.0);
+  float w = mix(0.3, 0.75, smoothstep(0.2, 0.8, focus));
+  float ink = smoothstep(0.55 - w, 0.55 + w*0.7, f);
+  ink *= mix(1.0, 0.7, smoothstep(0.6, 0.95, focus));
+  // in the blue of the opening ball
+  vec3 blue = vec3(0.47, 0.64, 1.0);
+  gl_FragColor = vec4(mix(vec3(1.0), blue, ink), 1.0);
 }`;
     const sh = (t, src) => { const o = g.createShader(t); g.shaderSource(o, src); g.compileShader(o);
       if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); return o; };
