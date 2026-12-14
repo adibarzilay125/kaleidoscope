@@ -872,12 +872,14 @@ float formField(vec2 q, vec4 E[6], float sg){
     float wob = (e.y > 0.02 && e.y < 0.98) ? 0.12*motion*sin(T*0.5 + k*2.1) : 0.0;
     float ang = clamp((e.y + wob) * hw, 0.0, hw);
     vec2 c = dist * vec2(cos(ang), sin(ang));
-    float rad = e.z * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    // every element is soft and generous: small dots and thin rays are widened into soft blooms, never sharp specks
+    float rad = sqrt(e.z*e.z + 0.085*0.085) * (1.0 + 0.08*motion*sin(T*0.9 + k*1.7));
+    float sw2 = 1.0 + (min(e.w, 3.0) - 1.0) * 0.5;
     vec2 v = q - c;
     vec2 dir = dist > 0.001 ? c / dist : vec2(1.0, 0.0);
-    float al = dot(v, dir) / max(e.w, 0.2), ac = dot(v, vec2(-dir.y, dir.x));
+    float al = dot(v, dir) / max(sw2, 0.45), ac = dot(v, vec2(-dir.y, dir.x));
     float d2 = (al*al + ac*ac) / (rad*rad);
-    f += 1.6 / (d2 + 0.35);                                                    // a softer field: no hard, over-strong cores — everything melts
+    f += 2.0 / (d2 + 0.6);                                                     // a very soft field: no hard cores — everything melts
   }
   return f;
 }   // the previous form (symmetry, arrangement, number of blobs), still melting out   // the previous number of segments, still melting out (so a change never snaps)
@@ -1233,7 +1235,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797269046";
+  const BUILD = "b-1797269523";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2573,7 +2575,7 @@ void main(){
       // 50 designed forms on a 10 × 5 map of the page — every place its own form, neighbours always different
       const cx = Math.min(9, Math.floor(u * 10)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
       const fi = (cell * 7 + 3) % FORMS.length;
-      setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 1.2); setVal("sharp", 0);   // softer: long, melting transitions inside every form
+      setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 1.5); setVal("sharp", 0);   // softer: long, melting transitions inside every form
       setVal("motion", +(1.1 + 0.7 * wave(TAU * u * 1.5 + v)).toFixed(2));
       S.orb = 0; S.form = fi;
       setVal("segments", FORMS[fi].seg);
