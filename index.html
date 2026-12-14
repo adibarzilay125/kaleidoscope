@@ -971,7 +971,7 @@ void main(){
     f = mix(f, fmB > 0.5 ? formField(qo, EB, seg2) * fkB : blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
   }
   vec4 tunnel = vec4(0.0);
-  if(dive > 0.001 && false){   // (the ripple copies are off: the breathing shows your own shape, untouched)
+  if(dive > 0.001){   // endless copies of YOUR shape, nested inside and around it — your own shape stays on top, untouched
     // shape within shape within shape: an endless, organic tunnel of the kaleidoscope pulling you in.
     // Three nested generations are visible at once; each is born at the rim, swirls and melts as it
     // sinks towards the centre, and hands over seamlessly to the next. The pull follows the breath
@@ -980,11 +980,11 @@ void main(){
     // ripples of YOUR shape: identical copies are born at the centre, grow outward and dissolve, one after
     // another, forever. The loop is seamless (after one cycle every copy has become the next one).
     vec2 tv = p0 * zoom;
-    float L = log(2.2);
+    float L = log(2.6);
     float ph = fract(diveT);
     float K = fmA > 0.5 ? fkA : 0.33*pow(2.0/max(nb, 1.0), 0.65);
-    for(int j = 0; j < 4; j++){
-      float pos = float(j) + ph;                     // 0 (just born, tiny) … 4 (huge, gone)
+    for(int j = 0; j < 5; j++){
+      float pos = float(j) + ph;                     // 0 (just born, tiny) … 5 (huge, gone)
       float sc = exp((pos - 2.0) * L);               // pos 2 = the size of the shape you chose
       vec2 u2 = tv / sc;
       vec2 q2 = fold(u2);
@@ -995,7 +995,8 @@ void main(){
       float f2 = fmA > 0.5 ? formField(q2, EA, seg) : blobs(q2, seed, nb);
       if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
-      float w = smoothstep(0.0, 1.2, pos) * (1.0 - smoothstep(2.6, 4.0, pos));
+      float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
+      w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
       vec4 c = shade(f2 * K) * w;
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
@@ -1045,7 +1046,7 @@ void main(){
   tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a) * gm, tunnel.a + (1.0 - tunnel.a) * gm);
   if(dive > 0.001){
     // your own shape, exactly as you made it, simply breathing — only the page behind it fills with its halo colour
-    O = O + vec4(ground, 1.0) * (1.0 - O.a) * gm;   // inside the spreading halo, no white page shows through
+    O = O + tunnel * (1.0 - O.a) * smoothstep(0.0, 0.35, dive);   // behind your shape: more and more copies of it, on its halo colour
     // a still point of light at the very centre to rest the eyes on: soft, round, slowly swelling with the breath
     float pr = length(p0);
     float pr0 = 0.011 + 0.005 * bre;
@@ -1235,7 +1236,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797270015";
+  const BUILD = "b-1797270554";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1530,7 +1531,7 @@ void main(){
     DIVE.b = (DIVE.b ?? bOpen); DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.0005, dt));   // follows the count closely
     // the shape breathes WITH the count: on the inhale everything opens outward, on the exhale it all draws back in.
     // Only a very slow drift underneath, so the breath is what you see.
-    DIVE.t += dt * 0.015 * DIVE.v;
+    DIVE.t += dt * 0.03 * DIVE.v;
     gl.uniform1f(U.diveT, DIVE.t + 0.9 * DIVE.b);   // inhale → copies grow outward, exhale → they come back in   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
     gl.uniform1f(U.bre, DIVE.b);
     { const r = $("step3").getBoundingClientRect(), m = Math.min(innerWidth, innerHeight);
@@ -1893,8 +1894,8 @@ void main(){
   });
 
   // ---------- step 4: breathing — inhale 4 (expand) · exhale 6 (shrink) ×4 → message 5s → ×5 more ----------
-  const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 1.45, dir: 1 };   // breathing in, the shape grows   // breathing in, we sink deep into the shape
-  const OUT = { label: "Exhale for", count: 6, dur: 6000, to: 0.85, dir: -1 };   // breathing out, it draws back   // breathing out, it draws back and we see it whole
+  const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 2.1, dir: 1 };   // breathing in, the shape grows   // breathing in, we sink deep into the shape
+  const OUT = { label: "Exhale for", count: 6, dur: 6000, to: 0.55, dir: -1 };   // breathing out, it draws back   // breathing out, it draws back and we see it whole
   const MSG = { label: "", count: 0, dur: 4000, to: 1, dir: 0 };
   const END = { label: "", count: 0, dur: 3000, to: 1, dir: 0, end: true };
   const PROGRAM = [];
