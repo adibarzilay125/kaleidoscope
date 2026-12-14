@@ -211,6 +211,7 @@
   /* glowing light over the question text (reference: blurred colour halos sweeping across the letters) */
   .glowtxt { position: relative; isolation: isolate; }
   .gq.glowtxt { position: fixed; }
+  body .gq b { font-weight: 600 !important; }   /* the opening sentence of each question, in bold */
   .glowtxt::after { content: attr(data-text); position: absolute; left: -40px; top: -40px; padding: 40px; white-space: pre-line; text-align: center; line-height: 1.7; pointer-events: none;
     color: #fff; filter: blur(1.2px) saturate(1.5);
     text-shadow: 0 0 2px #fff, 0 0 5px var(--g2), 0 0 5px var(--g2), 0 0 9px var(--g2), 0 0 9px var(--g1),
@@ -526,11 +527,11 @@
   </button>
 
 
-  <p id="q0" class="gq glowtxt">Let’s begin gently.
+  <p id="q0" class="gq glowtxt"><b>Let’s begin gently.</b>
 If your feeling had a color, what would it be ?</p>
-  <p id="q1" class="gq glowtxt">Notice how much room it takes up inside you.
+  <p id="q1" class="gq glowtxt"><b>Notice how much room it takes up inside you.</b>
 Does it feel small or big ?</p>
-  <p id="q2" class="gq glowtxt">Now let it take form.
+  <p id="q2" class="gq glowtxt"><b>Now let it take form.</b>
 If this feeling had a shape, what would it look like ?</p>
   <p id="q4" class="gq glowtxt">Close your eyes for a second. Where does it sit in your body ?</p>
   <button id="skipBtn" type="button">Skip</button>
@@ -1144,7 +1145,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797257597";
+  const BUILD = "b-1797257634";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
