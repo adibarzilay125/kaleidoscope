@@ -426,7 +426,7 @@
   #landing { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; background: #fff;
     opacity: 0; transform: scale(1.1); filter: blur(40px);
     transition: opacity 2.4s ease, transform 3s cubic-bezier(.2,.7,.2,1), filter 2.4s ease; }
-  body.intro #landing { opacity: 1; transform: scale(1.04); filter: blur(14px); transition-duration: 1.6s; }   /* soft all over */
+  body.intro #landing { opacity: 1; transform: scale(1.04); filter: blur(32px); transition-duration: 1.6s; }   /* soft all over */
   #dot { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; will-change: transform;
     opacity: 0; transition: opacity .4s; direction: ltr; }
   @font-face { font-family: "Sharp"; src: url("fonts/Sharp.otf") format("opentype"); font-display: swap; }
@@ -1117,6 +1117,8 @@ vec2 node(float i){
 }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*R) / min(R.x, R.y) * 1.25 + M*0.06;
+  // melt it: the whole form is warped like liquid, so no line stays straight
+  uv += 0.28*vec2(n2(uv*1.3 + T*0.05) - 0.5, n2(uv*1.3 + 9.1 - T*0.04) - 0.5);
   float f = 0.0;
   for(int k = 0; k < 6; k++){
     float i = float(k);
@@ -1125,11 +1127,11 @@ void main(){
     vec2 q = uv - a;
     f += exp(-dot(q, q) / (r*r));                       // the swollen joints
     float d1 = seg(uv, a, b), d2 = seg(uv, a, c);
-    f += 0.8*exp(-d1*d1/0.0018) + 0.35*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.001);   // the strands between them
+    f += 0.7*exp(-d1*d1/0.006) + 0.25*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.004);   // wide, soft strands between them
   }
   // blurred all over — never a hard edge — with some parts melting even further out of focus
   float focus = n2(uv*1.1 + vec2(T*0.03, -T*0.02));
-  float w = mix(0.3, 0.75, smoothstep(0.2, 0.8, focus));
+  float w = mix(0.55, 0.95, smoothstep(0.2, 0.8, focus));
   float ink = smoothstep(0.55 - w, 0.55 + w*0.7, f);
   ink *= mix(1.0, 0.7, smoothstep(0.6, 0.95, focus));
   // in the blue of the opening ball
