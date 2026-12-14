@@ -1158,7 +1158,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797266181";
+  const BUILD = "b-1797266999";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2483,7 +2483,7 @@ void main(){
       const u = Math.max(0, Math.min(1, ev.clientX / innerWidth)), v = Math.max(0, Math.min(1, ev.clientY / innerHeight));
       t = u; G.t = 1 - u;
       const TAU = Math.PI * 2, wave = (k) => 0.5 + 0.5 * Math.sin(k);
-      // a library of distinct forms, one per place on the page (a 6 × 6 grid → 36 places, 31 forms).
+      // a library of distinct forms, one per place on the page (an 8 × 6 grid → 48 places, 46 forms).
       // All share one language: perfect kaleidoscope symmetry (rotational + mirror, no twist), the same blur, the same soft motion.
       // [segments, blobs, spread, sizeMix, stretch, seed]  — or an orbital cloud {o: …}
       const LIB = [
@@ -2495,8 +2495,12 @@ void main(){
         [10, 1, 0.75, 1.0, 0.5, 27], [10, 2, 0.4, 1.6, 0.0, 91], [10, 3, 0.9, 0.5, 0.0, 14], [12, 1, 0.6, 1.0, 0.0, 39],
         [12, 2, 0.8, 0.3, 0.55, 54], [12, 3, 0.5, 1.2, 0.0, 72], [4, 2, 0.9, 0.4, 0.0, 9],   [3, 2, 0.85, 1.0, 0.3, 43],
         [5, 2, 0.9, 0.3, 0.0, 61],  [7, 1, 0.75, 0.3, 0.0, 25], [9, 1, 0.7, 0.2, 0.0, 83],
+        [3, 1, 0.9, 1.0, 0.4, 101], [3, 4, 0.6, 1.2, 0.0, 102], [4, 4, 0.7, 0.6, 0.0, 103], [4, 2, 0.85, 1.0, 0.3, 104],
+        [5, 3, 0.75, 1.0, 0.3, 105], [6, 4, 0.6, 0.5, 0.0, 106], [6, 1, 0.9, 1.0, 0.35, 107], [7, 3, 0.5, 0.9, 0.0, 118],
+        [7, 4, 0.8, 1.3, 0.0, 109], [8, 2, 0.95, 1.5, 0.2, 110], [9, 3, 0.55, 0.7, 0.0, 111], [10, 4, 0.7, 0.4, 0.0, 112],
+        [11, 2, 0.6, 1.0, 0.25, 113], [11, 1, 0.8, 1.0, 0.0, 114], [12, 4, 0.9, 0.6, 0.0, 115],
       ];
-      const cx = Math.min(5, Math.floor(u * 6)), cy = Math.min(5, Math.floor(v * 6)), cell = cx * 6 + cy;
+      const cx = Math.min(7, Math.floor(u * 8)), cy = Math.min(5, Math.floor(v * 6)), cell = cx * 6 + cy;   // 8 × 6 places
       const P = LIB[(cell * 7 + 3) % LIB.length];                       // scattered, so neighbours differ
       setVal("twist", 0); setVal("warp", 0.05); setVal("softness", 0.85); setVal("sharp", 0);
       setVal("motion", +(1.1 + 0.7 * wave(TAU * u * 1.5 + v)).toFixed(2));
