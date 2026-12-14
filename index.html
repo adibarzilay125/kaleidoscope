@@ -1033,7 +1033,7 @@ void main(){
   float aura = smoothstep(0.075, 0.14, f) * (1.0 - halo) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
   O = vec4(O.rgb + auraC * aura * (1.0 - O.a), O.a + aura * (1.0 - O.a));
   float shade0 = smoothstep(0.02, 0.05, f) * (1.0 - smoothstep(0.05, 0.11, f)) * (1.0 - circ) * clearZone * auraK * (1.0 - dive);
-  O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
+  // (no grey falloff around the shape any more — only its own colour and light)
   // during the breathing practice the tunnel sits on a ground of your own colours (not the white page),
   // so every gap between the generations is still your colour, never washed out
   vec3 ground = mix(glow, vec3(1.0), 0.6);   // the halo colour around your shape becomes the whole page (and stays)
@@ -1233,7 +1233,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797268791";
+  const BUILD = "b-1797269046";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
