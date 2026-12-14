@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797288105";
+  const BUILD = "b-1797288198";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2483,6 +2483,8 @@ void main(){
         const u = e.clientX / innerWidth;
         if (u < 0.36) label = "Slow"; else if (u > 0.64) label = "Fast";
       }
+      // every other step starts the same way: first an invitation to explore, after a few seconds the usual words
+      if (cur().key !== "color" && (!G.firstMove || performance.now() - G.firstMove < 4000)) label = "Move your mouse to explore";
     }
     if (tip.textContent !== label) tip.textContent = label;
     const w = tip.offsetWidth || 140;
