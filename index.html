@@ -839,7 +839,7 @@ float orbital(vec2 p){
   f += oB.w * pow(abs(cos(oB.x*a + oC.x)), 1.6) * exp(-pow((r - oB.y*br)/(oB.z*1.35), 2.0));
   f += oC.y * 0.8 * pow(abs(cos(a)), 2.0) * exp(-pow((r - 0.24*br)/0.12, 2.0));                // a soft inner pair
   f += oC.z * 1.6 * exp(-r*r/0.012);                                                             // a soft glow at the heart (no hard dots)
-  f *= mix(1.0, smoothstep(0.0, 0.09, abs(p.y)), oC.w);                                           // the quiet gap across the middle
+  f *= mix(1.0, smoothstep(0.02, 0.24, abs(p.y)), oC.w);                                           // the quiet gap across the middle
   // a wide, soft cloud around the lobes, so their edge melts out gently like a blurred photograph
   float tail = 0.45 * (0.4 + 0.6*pow(abs(cos(oA.x*a)), 2.0)) * exp(-pow(r/(oA.y + oA.z*1.8), 2.0));
   return f + tail;
@@ -951,17 +951,16 @@ void main(){
     // sinks towards the centre, and hands over seamlessly to the next. The pull follows the breath
     // (diveT runs faster on the inhale, slower on the exhale).
     // always dead-centre and perfectly symmetric: nested copies of YOUR shape, one inside the other
+    // ripples of YOUR shape: identical copies are born at the centre, grow outward and dissolve, one after
+    // another, forever. The loop is seamless (after one cycle every copy has become the next one).
     vec2 tv = p0 * zoom;
-    float r = max(length(tv), 1e-4);
-    float L = log(2.1);
-    float lr = log(r) / L + diveT;
-    float layer = floor(lr), tf = fract(lr);
+    float L = log(2.2);
+    float ph = fract(diveT);
     float K = 0.33*pow(2.0/max(nb, 1.0), 0.65);
-    for(int j = 0; j < 3; j++){
-      float pos = tf + float(j);                         // 0 … 3 across the three generations
-      float sc = exp((pos - 1.0) * L) * 0.34;            // each generation is the shape at its own size
-      vec2 u2 = tv / r * sc;
-      // exactly the same folding, melt and blobs as the chosen shape — so every copy IS that shape
+    for(int j = 0; j < 4; j++){
+      float pos = float(j) + ph;                     // 0 (just born, tiny) … 4 (huge, gone)
+      float sc = exp((pos - 2.0) * L);               // pos 2 = the size of the shape you chose
+      vec2 u2 = tv / sc;
       vec2 q2 = fold(u2);
       if(warp > 0.001){
         vec2 wq = q2*2.2;
@@ -969,11 +968,11 @@ void main(){
       }
       float f2 = blobs(q2, seed);
       if(seedK > 0.001) f2 = mix(f2, blobs(q2, seed2), seedK);
-      if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);   // the breathing tunnel is made of your cloud too
-      // long, soft cross-fades between the generations: an ombré, never a hard ring
-      float w = smoothstep(0.0, 1.3, pos) * smoothstep(3.0, 1.7, pos);
-      vec4 c = shade(f2 * K * 1.5) * w;   // weighted towards the core & middle colours, like the shape you made
-      tunnel = tunnel + c * (1.0 - tunnel.a);
+      if(orb > 0.001) f2 = mix(f2, orbital(u2) / K, orb);
+      // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
+      float w = smoothstep(0.0, 1.2, pos) * (1.0 - smoothstep(2.6, 4.0, pos));
+      vec4 c = shade(f2 * K) * w;
+      tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
   }
   // mouse blob — folded into the same kaleidoscope space, so it mirrors across every segment
@@ -1014,7 +1013,7 @@ void main(){
   O = vec4(O.rgb + vec3(0.6, 0.6, 0.63) * shade0 * 0.14 * (1.0 - O.a), O.a + shade0 * 0.14 * (1.0 - O.a));
   // during the breathing practice the tunnel sits on a ground of your own colours (not the white page),
   // so every gap between the generations is still your colour, never washed out
-  vec3 ground = mix(c3, mix(glow, vec3(1.0), 0.75), 0.5);   // the light around your shape: its outer colour and its halo
+  vec3 ground = c3;   // the colour that surrounds your shape slowly becomes the whole page
   tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a), 1.0);
   if(dive > 0.001){
     O = mix(O, tunnel, dive);
@@ -1145,7 +1144,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797259795";
+  const BUILD = "b-1797260115";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1417,15 +1416,15 @@ void main(){
     SPLIT.v += (0 - SPLIT.v) * (1 - Math.pow(0.12, dt));
     gl.uniform1f(U.split, SPLIT.v);
     // the breathing show swells in over the first breaths and settles when the practice ends
-    // no separate tunnel any more: the breathing happens inside YOUR shape itself (the breath zooms into it)
-    DIVE.v += (0 - DIVE.v) * (1 - Math.pow(0.25, dt));
+    // the ripples swell in slowly over the first breath and settle away at the end
+    DIVE.v += ((breath.phase === "run" && !(breath.cur && breath.cur.end) ? 1 : 0) - DIVE.v) * (1 - Math.pow(0.55, dt));
     gl.uniform1f(U.dive, DIVE.v);
     // the tunnel follows the breath itself: breathing in, the shapes rise out towards you and grow;
     // breathing out, they sink back inside. A very slow drift underneath keeps it alive.
     const bOpen = Math.max(0, Math.min(1, (breath.k - OUT.to) / (IN.to - OUT.to)));
     DIVE.b = (DIVE.b ?? bOpen); DIVE.b += (bOpen - DIVE.b) * (1 - Math.pow(0.08, dt));
-    DIVE.t += dt * 0.012 * DIVE.v;
-    gl.uniform1f(U.diveT, DIVE.t - 0.85 * DIVE.b);
+    DIVE.t += dt * 0.07 * DIVE.v;   // a slow, endless flow of new copies from the centre
+    gl.uniform1f(U.diveT, DIVE.t + 0.5 * DIVE.b);   // breathing in pushes the ripples outward (a new copy is born), breathing out lets them settle
     gl.uniform1f(U.bre, DIVE.b);
     { const r = $("step3").getBoundingClientRect(), m = Math.min(innerWidth, innerHeight);
       gl.uniform2f(U.textHole, (r.width / 2 + 70) / m * Math.SQRT2, (r.height / 2 + 60) / m * Math.SQRT2); }
@@ -1787,8 +1786,8 @@ void main(){
   });
 
   // ---------- step 4: breathing — inhale 4 (expand) · exhale 6 (shrink) ×4 → message 5s → ×5 more ----------
-  const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 2.6, dir: 1 };   // breathing in, we sink deep into the shape
-  const OUT = { label: "Exhale for", count: 6, dur: 6000, to: 0.8, dir: -1 };   // breathing out, it draws back and we see it whole
+  const IN  = { label: "Inhale for", count: 4, dur: 4000, to: 1.45, dir: 1 };   // breathing in, the shape grows   // breathing in, we sink deep into the shape
+  const OUT = { label: "Exhale for", count: 6, dur: 6000, to: 0.85, dir: -1 };   // breathing out, it draws back   // breathing out, it draws back and we see it whole
   const MSG = { label: "Let’s repeat for 5 more times", count: 0, dur: 5000, to: 1, dir: 0 };
   const END = { label: "", count: 0, dur: 3000, to: 1, dir: 0, end: true };
   const PROGRAM = [];
@@ -2477,6 +2476,26 @@ void main(){
       setVal("softness", 0.85);   // one and the same (crisper) blur for every form, all the time
       // (back to the forms from the start of the day; the cloud/bead/angular families are off)
       S.orb = 0; setVal("sharp", 0);
+      // orbital clouds (from the sketch): about a third of the places, in the same colours, blur and motion
+      if (r(15) < 0.32) {
+        const O = [
+          { oA: [1, 0.52, 0.22, 4.4], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 0.0, 1.0] },         // two lobes, apart
+          { oA: [1, 0.66, 0.20, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 2.6, 0.0, 1.0] },         // crescents with a small inner pair
+          { oA: [1, 0.62, 0.20, 4.0], oB: [1, 0.55, 0.20, 3.4], oC: [1.5708, 0.0, 1.0, 0.0] },  // a cross with a soft heart
+          { oA: [3, 0.55, 0.24, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 0.0, 1.0] },         // six petals, split across the middle
+          { oA: [3, 0.55, 0.24, 4.0], oB: [1, 0.48, 0.12, 3.4], oC: [1.5708, 0.0, 0.0, 0.0] },  // six petals with a band across
+          { oA: [1, 0.70, 0.18, 3.8], oB: [1, 0.5, 0.16, 3.0], oC: [1.5708, 2.4, 0.0, 1.0] },   // crescents, side lobes, inner pair
+          { oA: [2, 0.55, 0.22, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 1.0, 0.0] },         // a cloverleaf with a heart
+        ];
+        const o = O[Math.floor(r(16) * O.length)];
+        const v1 = 0.9 + 0.2 * r(17), v2 = 0.85 + 0.3 * r(18);
+        S.orb = 1;
+        S.oA = [o.oA[0], o.oA[1] * v1, o.oA[2] * v2, o.oA[3]];
+        S.oB = [o.oB[0], o.oB[1] * v1, o.oB[2] * v2, o.oB[3]];
+        S.oC = o.oC.slice();
+        setVal("blobs", 2); setVal("spread", 0.5); setVal("stretch", 0); setVal("warp", 0); setVal("twist", 0);
+        NORM.sig = "";
+      }
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
