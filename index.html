@@ -137,7 +137,7 @@
   #step3 .p1 { opacity: 0; transition: opacity 1.1s ease; }
   #step3 .p1.show { opacity: 1; }
   #ready { opacity: 0; pointer-events: none; transition: opacity 1s ease, color .35s ease;
-    position: fixed; right: calc(30 * min(1px, 0.06614vw)); bottom: calc(27 * min(1px, 0.06614vw)); margin: 0 !important; z-index: 6; }   /* exactly where Skip sits */
+    position: fixed; left: 50%; transform: translateX(-50%); top: calc(100% * 0.875 + 70px); margin: 0 !important; z-index: 6; }   /* centred, just below the text (placed exactly by script) */
   body.card #ready.show { opacity: 1; pointer-events: auto; }
   #ready { font-family: "Fraunces", "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(8px, calc(10 * min(1px, 0.06614vw))); letter-spacing: .04em; }   /* the same size as Skip */
   #question { display: none !important; }   /* no title at the top any more */
@@ -1236,7 +1236,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797270554";
+  const BUILD = "b-1797272035";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1861,7 +1861,10 @@ void main(){
       if (i < LINES.length - 1) CARD.tm.push(setTimeout(() => p.classList.remove("show"), at + SHOW));
       at += SHOW + GAP;
     });
-    CARD.tm.push(setTimeout(() => rd.classList.add("show"), at - SHOW - GAP + 2000));
+    CARD.tm.push(setTimeout(() => {   // right under the words that are already there
+      const b = p.getBoundingClientRect().bottom; if (b > 0) rd.style.top = (b + 14) + "px";
+      rd.classList.add("show");
+    }, at - SHOW - GAP + 2000));
     document.body.classList.add("card");
     $("step3").setAttribute("aria-hidden", "false");
     // (silent until the practice starts)
@@ -2300,7 +2303,7 @@ void main(){
     // every question: if they click before exploring (moving around the page), stay and ask them to search
     const done = G.answered && G.answered.has(G.step);   // already answered before → no reminder needed
     if (cur().key === "body" ? BODY.zone < 0 : (!done && (!hasExplored() || (cur().key === "color" && !COLOR_PICKED)))) {        // no colour chosen yet → stay, and say so
-      const n = $("needColor"); n.style.top = ($(cur().q).getBoundingClientRect().bottom + 14) + "px";   // always just below the (two-line) question
+      const n = $("needColor"); n.textContent = cur().key === "color" ? "Choose a color first: move your mouse around the page" : "Move your mouse to explore before continuing"; n.style.top = ($(cur().q).getBoundingClientRect().bottom + 14) + "px";   // always just below the (two-line) question
       n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 2500);
       return;
@@ -2408,7 +2411,8 @@ void main(){
     if (G.ready && cur()) {
       // the very first time, on the colour question: invite the hand to move, until the colours have visibly changed
       if (cur().key === "color" && !G.colorSeen) {
-        if ((G.moved || 0) > 220) G.colorSeen = true; else label = "Move your mouse to change color";
+        // stays until the colours have really been explored (a good wander and a few seconds), then invites the click
+        if ((G.moved || 0) > 1200 && G.firstMove && performance.now() - G.firstMove > 3000) G.colorSeen = true; else label = "Move your mouse to choose a color";
       }
       if (cur().key === "speed") {
         const u = e.clientX / innerWidth;
