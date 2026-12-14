@@ -1053,7 +1053,7 @@ void main(){
   if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.045/(rbb*rbb + 0.008); fc = 0.55 * fBall + 0.45 * 6.0 * pow(f / (f + 0.4), 2.0); }   // the ball's order of colours, shaped by the form's own structure
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, mix(1.15 + sw*0.6, 3.4, fmA), fc));   // forms: much longer melts from outside to inside
-  col = mix(col, c1, smoothstep(mix(0.55, 1.2, fmA), mix(2.4 + sw*0.9, 6.5, fmA), fc));
+  col = mix(col, c1, smoothstep(mix(0.55, 1.2, fmA) - 0.15*circ, mix(2.4 + sw*0.9, 6.5, fmA) - 0.45*circ, fc));   // the ball's heart: a fuller, more present centre colour
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   // forms: the body of every part is your chosen colour (outer → middle), fully there; the deep tone only at the heart
   // one continuous glow: from the faintest outer light to the deepest heart there is no step, no edge —
@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797288198";
+  const BUILD = "b-1797288354";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1561,7 +1561,7 @@ void main(){
       const fa = TR.cur[3], fb = TR.old[3];
       NORM.rawRs = NORM.rawRs ? NORM.rawRs + ((NORM.rawR || NORM.rawRs) - NORM.rawRs) * 0.15 : (NORM.rawR || 0.5);
       gl.uniform1f(U.fR, 0.75 * (NORM.ref || 0.5) / Math.max(NORM.rawRs, 0.05));   // the ball's bands spread a little wider over the form
-      gl.uniform1f(U.fmA, fa >= 0 ? 1 : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 : 0);
+      gl.uniform1f(U.fmA, fa >= 0 ? 1 - CIRC.v : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 - CIRC.v : 0);   // the colour ball is always drawn exactly as the colour ball
       if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1fv(U.WA, wpack(fa)); gl.uniform1f(U.fkA, FORM_GAIN); }
       if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1fv(U.WB, wpack(fb)); gl.uniform1f(U.fkB, FORM_GAIN); } }
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
