@@ -1079,7 +1079,12 @@ void main(){
     let r = Math.sqrt(rs[Math.floor(rs.length * 0.97)]) / MS * 7;      // in shape units (zoom 7 → view spans ±3.5: wide forms are never cut off)
     gl.uniform1f(U.circ, CIRC.v); gl.uniform1f(U.auraK, 1); gl.uniform1f(U.T, t);
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
-    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 1.6 : 1.3) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
+    if (r > 0.02) {
+      const nt = Math.max(0.25, Math.min(6, (S.orb ? 1.6 : 1.3) * r / NORM.ref));
+      // once a shape has settled, tiny differences between checks are ignored — the size never twitches
+      const settled = performance.now() - (NORM.changedAt || 0) > 2200;
+      if (!settled || Math.abs(nt - NORM.target) / NORM.target > 0.06) NORM.target = nt;
+    }   // a little smaller than the ball's glow, with room around it
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
     let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
@@ -1150,7 +1155,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797260846";
+  const BUILD = "b-1797262359";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1402,9 +1407,10 @@ void main(){
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(U.R, canvas.width, canvas.height);
     gl.uniform1f(U.T, t);
-    if (S.segments !== SEGX.cur) { if (SEGX.cur === undefined || SEGX.k < 0.5) SEGX.prev = SEGX.cur === undefined ? S.segments : SEGX.cur; SEGX.cur = S.segments; SEGX.k = 1; }
-    SEGX.k *= Math.pow(0.1, dt);   // ~1.5 s melt                       // ~1 s melt from the old symmetry into the new
-    gl.uniform1f(U.seg, S.segments); gl.uniform1f(U.seg2, SEGX.prev || S.segments); gl.uniform1f(U.segK, SEGX.k);
+    // a new symmetry only starts melting in once the previous melt has finished — never a jump half-way
+    if (S.segments !== SEGX.cur && (SEGX.cur === undefined || SEGX.k < 0.03)) { SEGX.prev = SEGX.cur === undefined ? S.segments : SEGX.cur; SEGX.cur = S.segments; SEGX.k = SEGX.prev === SEGX.cur ? 0 : 1; }
+    SEGX.k *= Math.pow(0.012, dt); if (SEGX.k < 0.002) SEGX.k = 0;   // ~1.5 s melt                       // ~1 s melt from the old symmetry into the new
+    gl.uniform1f(U.seg, SEGX.cur); gl.uniform1f(U.seg2, SEGX.prev || SEGX.cur); gl.uniform1f(U.segK, SEGX.k);
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
     gl.uniform1f(U.nb, S.blobs);
     gl.uniform1f(U.spread, smooth.spread);
@@ -1436,8 +1442,8 @@ void main(){
       gl.uniform2f(U.textHole, (r.width / 2 + 70) / m * Math.SQRT2, (r.height / 2 + 60) / m * Math.SQRT2); }
     // seed changes melt over ~0.9s
     // a new arrangement melts in; if one arrives mid-melt, the side that is showing more stays (no snapping)
-    if (S.seed !== SEED.b) { if (SEED.k > 0.5) SEED.a = SEED.b; SEED.b = S.seed; SEED.k = 0.0001; SEED.t0 = now; }
-    if (SEED.k > 0) { const p = Math.min(1, (now - SEED.t0) / 1400); SEED.k = p * p * (3 - 2 * p); if (p >= 1) { SEED.a = SEED.b; SEED.k = 0; } }
+    if (S.seed !== SEED.b && SEED.k === 0) { SEED.a = SEED.b; SEED.b = S.seed; SEED.k = 0.0001; SEED.t0 = now; }   // waits for the running blend: no jump half-way
+    if (SEED.k > 0) { const p = Math.min(1, (now - SEED.t0) / 900); SEED.k = Math.max(0.0001, p * p * (3 - 2 * p)); if (p >= 1) { SEED.a = SEED.b; SEED.k = 0; } }
     gl.uniform1f(U.seed, SEED.a); gl.uniform1f(U.seed2, SEED.b); gl.uniform1f(U.seedK, SEED.k);
     gl.uniform3fv(U.paper, smooth.c.paper);
     gl.uniform3fv(U.c1, smooth.c.c1);
@@ -1481,14 +1487,14 @@ void main(){
     // form reaches, and the zoom compensates — only the size question (S.scale) really changes the size
     if (document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && G.ready && cur().key === "shape" && (() => {
           // the shape glides to its new form over ~1s, so measure once it has settled (and once more to be sure)
-          if (++NORM.frame % 4 === 0 && NORM.sig !== (NORM.sig = [S.segments, S.blobs, S.spread, S.sizeMix, S.twist, S.stretch, S.warp, S.softness, S.seed, S.sharp, S.sides, S.orb, String(S.oA)].join()))
-            NORM.due = [now + 350, now + 1100, now + 1900];
+          ++NORM.frame;
+          // the form is changing while any part of it is still gliding or melting (and for a moment after)
+          const morphing = SEGX.k > 0 || SEED.k > 0 || S.segments !== SEGX.cur || S.seed !== SEED.b ||
+            ["spread","stretch","sizeMix","warp"].some(k => Math.abs(smooth[k] - S[k]) > 0.01);
+          if (morphing) NORM.changedAt = now;
           if (NORM.needRef) return true;
-          const gliding = ["spread","stretch","sizeMix","warp"].some(k => Math.abs(smooth[k] - S[k]) > 0.01) || Math.abs(NORM.f - NORM.target) > 0.01;
-          if (gliding && NORM.frame % 3 === 0) return true;   // while the form changes, keep it at the same size all the way
-          if (NORM.frame % 40 === 0) return true;          // and keep checking (rarely — each check makes the GPU wait), so it can never drift bigger
-          if (NORM.due && NORM.due.length && now >= NORM.due[0]) { NORM.due.shift(); return true; }
-          return false;
+          if (now - (NORM.changedAt || 0) < 2200) return NORM.frame % 3 === 0;   // while the form changes, keep it at the same size all the way
+          return NORM.frame % 150 === 0;   // once settled, only a rare check (and tiny differences are ignored)
         })()) {
       // the kaleidoscope is always shown at exactly the size of the ball it grew from —
       // the size only really changes on the size question
@@ -1502,7 +1508,7 @@ void main(){
       gl.uniform1f(U.mStr, document.body.classList.contains("guided") ? 0 : S.mouseForce * (mouse.str + mouse.pulse * 0.6));
       gl.uniform1f(U.split, SPLIT.v); gl.uniform1f(U.dive, DIVE.v);
     }
-    NORM.f += (NORM.target - NORM.f) * (1 - Math.pow(0.00001, dt));   // follows at once: no visible growing or shrinking
+    NORM.f += (NORM.target - NORM.f) * (1 - Math.pow(performance.now() - (NORM.changedAt || 0) < 2200 ? 0.004 : 0.25, dt));   // quick while the form changes, very gentle once it has settled: no pumping
     HZ.v += (1 - HZ.v) * (1 - Math.pow(0.15, dt));   // room for the welcome note
     // while you choose, every shape breathes softly — a slow swell in and out
     const guiding = document.body.classList.contains("guided") && !document.body.classList.contains("breathe") && CIRC.v < 0.5;
@@ -2476,8 +2482,8 @@ void main(){
         [6, 2, 0.95, 1.9, 0.0, 88], [7, 2, 0.6, 0.8, 0.3, 19], [7, 3, 0.4, 1.7, 0.0, 47], [8, 1, 0.7, 1.0, 0.65, 31],
         [8, 2, 0.5, 0.6, 0.0, 59], [8, 3, 0.85, 1.4, 0.0, 77], [8, 4, 0.3, 0.3, 0.4, 3],  [9, 2, 0.65, 1.1, 0.0, 66],
         [10, 1, 0.75, 1.0, 0.5, 27], [10, 2, 0.4, 1.6, 0.0, 91], [10, 3, 0.9, 0.5, 0.0, 14], [12, 1, 0.6, 1.0, 0.0, 39],
-        [12, 2, 0.8, 0.3, 0.55, 54], [12, 3, 0.5, 1.2, 0.0, 72], [14, 2, 0.7, 0.4, 0.0, 9],  [16, 1, 0.65, 1.0, 0.3, 43],
-        [16, 2, 0.85, 0.3, 0.0, 61], [20, 2, 0.75, 0.3, 0.0, 25], [24, 1, 0.7, 0.2, 0.0, 83],
+        [12, 2, 0.8, 0.3, 0.55, 54], [12, 3, 0.5, 1.2, 0.0, 72], [4, 2, 0.9, 0.4, 0.0, 9],   [3, 2, 0.85, 1.0, 0.3, 43],
+        [5, 2, 0.9, 0.3, 0.0, 61],  [7, 1, 0.75, 0.3, 0.0, 25], [9, 1, 0.7, 0.2, 0.0, 83],
       ];
       const cx = Math.min(5, Math.floor(u * 6)), cy = Math.min(5, Math.floor(v * 6)), cell = cx * 6 + cy;
       const P = LIB[(cell * 7 + 3) % LIB.length];                       // scattered, so neighbours differ
@@ -2491,7 +2497,6 @@ void main(){
         S.seed = P[5];
         setVal("segments", P[0]); setVal("blobs", P[1]); setVal("spread", P[2]); setVal("sizeMix", P[3]); setVal("stretch", P[4]);
       }
-      NORM.sig = "";
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
