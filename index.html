@@ -1285,7 +1285,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797286731";
+  const BUILD = "b-1797287217";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2362,6 +2362,13 @@ void main(){
       return;
     }
     $("needColor").classList.remove("on");
+    // the colour you see at the moment you click is the colour you keep — exactly. The colours glide softly
+    // while you search, so we freeze them at what is on screen right now: nothing shifts afterwards.
+    if (cur().key === "color") {
+      const toHex = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("");
+      ["c1", "c2", "c3", "glow"].forEach(n => { const v = toHex(smooth.c[n]); setVal(n, v); smooth.c[n] = hex(v); const el = $(n); if (el) el.value = v; });
+      G.colorFrozen = true;
+    }
     if (G.step >= STEPS.length - 1) {          // the body question answered → the breathing intro, in that area's rhythm
       if (BODY.zone < 0) return;
       $(cur().q).classList.remove("on"); $("bodyLabel").classList.remove("on"); $("doneTip").classList.remove("on");
@@ -2629,7 +2636,7 @@ void main(){
       const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
       t = Math.max(0, Math.min(1, (Math.hypot(dx, dy) - m * 0.05) / (m * 0.45)));
       G.t = hue / 360;
-      paintFeeling(hue, t, Math.atan2(dy, dx), ev.clientX, ev.clientY);
+      if (!ev.buttons) paintFeeling(hue, t, Math.atan2(dy, dx), ev.clientX, ev.clientY);   // not while the click is pressed: no last-moment change
     } else if (cur().key === "size") {
       // size: near the centre = small, far from it = big
       const d = Math.hypot(ev.clientX - innerWidth / 2, ev.clientY - innerHeight / 2);
