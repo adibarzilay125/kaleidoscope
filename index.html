@@ -422,10 +422,15 @@
   #shot .row-btns { display: flex; gap: 8px; }
 
   /* ---- intro (landing) state ---- */
+  /* the opening page: one abstract ink form across the whole page, in and out of focus */
+  #landing { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; background: #fff;
+    opacity: 0; transform: scale(1.06); filter: blur(24px);
+    transition: opacity 2.4s ease, transform 3s cubic-bezier(.2,.7,.2,1), filter 2.4s ease; }
+  body.intro #landing { opacity: 1; transform: scale(1); filter: blur(0); transition-duration: 1.6s; }
   #dot { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; will-change: transform;
     opacity: 0; transition: opacity .4s; direction: ltr; }
   @font-face { font-family: "Sharp"; src: url("fonts/Sharp.otf") format("opentype"); font-display: swap; }
-  #dot span { display: block; transform: translate(-50%, -50%); white-space: nowrap;
+  #dot span { display: block; text-shadow: 0 0 6px #fff, 0 0 14px #fff, 0 0 24px #fff; transform: translate(-50%, -50%); white-space: nowrap;
     font-family: "Golden Goose", "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: 10px; letter-spacing: .02em; color: var(--ink);
     transition: transform .25s; }
   body.intro #dot.live { opacity: .85; animation: glow 2.6s ease-in-out infinite; }
@@ -476,6 +481,7 @@
     <circle id="knob" class="knob" r="4" mask="url(#holeMask)"/>
   </svg>
   <div id="stage"><canvas id="canvas"></canvas></div>
+  <canvas id="landing" aria-hidden="true"></canvas>
   <div id="whiteout"></div>
   <div id="label"></div>
 
@@ -1091,6 +1097,68 @@ void main(){
   document.addEventListener("pointerleave", () => dot.classList.remove("live"));
   window.addEventListener("pointerdown", () => dot.classList.add("down"));
   window.addEventListener("pointerup", () => dot.classList.remove("down"));
+
+
+  // ---------- the opening page: an abstract ink form across the whole page ----------
+  (() => {
+    const cv = document.getElementById("landing");
+    const g = cv.getContext("webgl", { antialias: false, premultipliedAlpha: false });
+    if (!g) return;
+    const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+    const fs = `precision highp float;
+uniform vec2 R; uniform float T; uniform vec2 M;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+1.0), f.x), f.y); }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p-a, ba = b-a; float t = clamp(dot(pa,ba)/dot(ba,ba), 0.0, 1.0); return length(pa - ba*t); }
+vec2 node(float i){
+  return vec2(sin(T*0.05*(1.0+i*0.17) + i*2.1)*0.75 + cos(i*1.7)*0.55,
+              cos(T*0.04*(1.0+i*0.13) + i*1.3)*0.7 + sin(i*2.3)*0.45);
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*R) / min(R.x, R.y) * 1.25 + M*0.06;
+  float f = 0.0;
+  for(int k = 0; k < 6; k++){
+    float i = float(k);
+    vec2 a = node(i), b = node(mod(i + 1.0, 6.0)), c = node(mod(i + 3.0, 6.0));
+    float r = 0.11 + 0.09*h(vec2(i, 3.0));
+    vec2 q = uv - a;
+    f += exp(-dot(q, q) / (r*r));                       // the swollen joints
+    float d1 = seg(uv, a, b), d2 = seg(uv, a, c);
+    f += 0.8*exp(-d1*d1/0.0018) + 0.35*(1.0 - step(2.5, mod(i, 3.0)))*exp(-d2*d2/0.001);   // the strands between them, thinning in the middle
+  }
+  // depth of field: some parts sharp, others far out of focus — drifting slowly
+  float focus = n2(uv*1.1 + vec2(T*0.03, -T*0.02));
+  float w = mix(0.012, 0.75, smoothstep(0.2, 0.8, focus));
+  float ink = smoothstep(0.55 - w, 0.55 + w*0.6, f);
+  ink *= mix(1.0, 0.55, smoothstep(0.6, 0.95, focus));   // the far, blurred parts are lighter, like haze
+  vec3 col = mix(vec3(1.0), vec3(0.035, 0.03, 0.035), ink);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+    const sh = (t, src) => { const o = g.createShader(t); g.shaderSource(o, src); g.compileShader(o);
+      if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, vs)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, fs));
+    g.linkProgram(pr); g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), g.STATIC_DRAW);
+    const loc = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+    const uR = g.getUniformLocation(pr, "R"), uT = g.getUniformLocation(pr, "T"), uM = g.getUniformLocation(pr, "M");
+    const m = { x: 0, y: 0, tx: 0, ty: 0 };
+    window.addEventListener("pointermove", e => { m.tx = e.clientX / innerWidth - 0.5; m.ty = 0.5 - e.clientY / innerHeight; });
+    const t0 = performance.now(); let hiddenSince = 0;
+    (function frame(now) {
+      requestAnimationFrame(frame);
+      const on = document.body.classList.contains("intro");
+      if (!on) { if (!hiddenSince) hiddenSince = now; if (now - hiddenSince > 3200) return; } else hiddenSince = 0;   // stop drawing once it has faded away
+      const k = 0.6;   // it is soft anyway — render at a lower resolution
+      const w = Math.round(innerWidth * k), hh = Math.round(innerHeight * k);
+      if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
+      g.viewport(0, 0, w, hh);
+      m.x += (m.tx - m.x) * 0.03; m.y += (m.ty - m.y) * 0.03;
+      g.uniform2f(uR, w, hh); g.uniform1f(uT, (now - t0) / 1000 + 40); g.uniform2f(uM, m.x, m.y);
+      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    })(performance.now());
+  })();
 
   function start() {
     if (!intro) return;
