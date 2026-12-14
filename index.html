@@ -908,8 +908,9 @@ vec4 shade(float f){
   // exactly the colouring of the shape you chose (same bands, same soft edge), so the tunnel IS that shape
   float sw = max(0.0, soft - 1.0);
   float fc = f*0.6;
-  vec3 col = mix(c3, c2, smoothstep(0.2 - sw*0.1, 0.75 + sw*0.6, fc));
-  col = mix(col, c1, smoothstep(0.95, 1.9 + sw*0.9, fc));
+  // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
+  vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
+  col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), 0.3);
   // (no white fringe inside the breathing tunnel: there the colours stay exactly as chosen)
@@ -995,8 +996,9 @@ void main(){
   // the shape carries the whole chosen colour, band by band like the ball: its dense cores would otherwise
   // all turn into the inner colour, so for the kaleidoscope the colour scale is stretched over the form
   float fc = mix(f*0.6, f, circ);
-  vec3 col = mix(c3, c2, smoothstep(0.2 - sw*0.1, 0.75 + sw*0.6, fc));
-  col = mix(col, c1, smoothstep(0.95, 1.9 + sw*0.9, fc));
+  // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
+  vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
+  col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
   halo = mix(halo, smoothstep(0.06, 0.95 + soft*0.9, f), (1.0 - circ) * 0.3);
@@ -1144,7 +1146,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797260115";
+  const BUILD = "b-1797260318";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2190,7 +2192,8 @@ void main(){
     // every question: if they click before exploring (moving around the page), stay and ask them to search
     const done = G.answered && G.answered.has(G.step);   // already answered before → no reminder needed
     if (cur().key === "body" ? BODY.zone < 0 : (!done && (!hasExplored() || (cur().key === "color" && !COLOR_PICKED)))) {        // no colour chosen yet → stay, and say so
-      const n = $("needColor"); n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
+      const n = $("needColor"); n.style.top = ($(cur().q).getBoundingClientRect().bottom + 14) + "px";   // always just below the (two-line) question
+      n.classList.add("on"); G.warned = 0.001;   // as soon as they start moving, they may go on
       clearTimeout(n._tm); n._tm = setTimeout(() => n.classList.remove("on"), 2500);
       return;
     }
