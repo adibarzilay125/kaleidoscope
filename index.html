@@ -1151,6 +1151,8 @@ void main(){
   let intro = true, startedAt = 0;
   const BRM = { v: 0 };
   // 30 designed forms, each truly its own: [segments, elements] — element = [distance, angle across wedge 0…1, size, drawn-out]
+  // strong enough that every form reaches all three of your colours: outer, middle AND the deep core colour
+  const FORM_GAIN = 1.7;
   const FORMS = [
     [8,  [[0.35, 0, 0.13, 2.2], [0, 0, 0.10, 1]]],                                  // lotus
     [6,  [[0.40, 0, 0.12, 2.0], [0.30, 1, 0.09, 1.8]]],                             // double lotus
@@ -1237,7 +1239,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797272628";
+  const BUILD = "b-1797277155";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1505,8 +1507,8 @@ void main(){
     { const pack = (i) => { const a = new Float32Array(24), F = FORMS[i]; if (F) F.e.forEach((e, j) => a.set(e, j * 4)); return a; };
       const fa = TR.cur[3], fb = TR.old[3];
       gl.uniform1f(U.fmA, fa >= 0 ? 1 : 0); gl.uniform1f(U.fmB, fb >= 0 ? 1 : 0);
-      if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1f(U.fkA, 0.33 * Math.pow(2 / FORMS[fa].e.length, 0.65)); }
-      if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1f(U.fkB, 0.33 * Math.pow(2 / FORMS[fb].e.length, 0.65)); } }
+      if (fa >= 0) { gl.uniform4fv(U.EA, pack(fa)); gl.uniform1f(U.fkA, FORM_GAIN * 0.33 * Math.pow(2 / FORMS[fa].e.length, 0.65)); }
+      if (fb >= 0) { gl.uniform4fv(U.EB, pack(fb)); gl.uniform1f(U.fkB, FORM_GAIN * 0.33 * Math.pow(2 / FORMS[fb].e.length, 0.65)); } }
     gl.uniform1f(U.rot, S.rotation * Math.PI / 180);
     gl.uniform1f(U.spread, smooth.spread);
     gl.uniform1f(U.soft, smooth.softness);
