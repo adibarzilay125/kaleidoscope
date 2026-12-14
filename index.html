@@ -1141,7 +1141,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797257314";
+  const BUILD = "b-1797257422";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2477,16 +2477,13 @@ void main(){
       // rings of drops with holes between them — fewer, bolder symmetries, same soft language
       const fam = r(15);
       S.orb = 0;
-      if (fam < 0.35) {
+      if (fam < 0.25) {   // (the closed-oval clouds are gone — only clearly lobed ones remain)
         // orbital clouds (from the references): lobes, crescents, petals and tiny cores, mirrored top/bottom
         const O = [
-          { oA: [1, 0.62, 0.22, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 3.2, 0.0, 0.0] },          // crescents with an inner pair
           { oA: [1, 0.62, 0.20, 4.0], oB: [1, 0.55, 0.20, 3.4], oC: [1.5708, 0.0, 1.0, 0.0] },  // a cross with a tiny four-dot heart
           { oA: [3, 0.55, 0.24, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 0.0, 1.0] },         // six petals, split across the middle
-          { oA: [1, 0.68, 0.18, 3.8], oB: [1, 0.5, 0.16, 3.0], oC: [1.5708, 2.6, 1.0, 0.0] },   // crescents, side lobes, inner pair, heart
           { oA: [3, 0.55, 0.24, 4.0], oB: [1, 0.48, 0.12, 3.4], oC: [1.5708, 0.0, 0.0, 0.0] },  // six petals with a band across
           { oA: [2, 0.55, 0.22, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 1.0, 0.0] },         // cloverleaf with a heart
-          { oA: [1, 0.55, 0.26, 4.4], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 0.0, 0.0] },         // two soft lobes
         ];
         const o = O[Math.floor(r(16) * O.length)];
         // every place gives its own version: lobes a little rounder or longer, further out or closer in
