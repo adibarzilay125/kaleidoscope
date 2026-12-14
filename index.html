@@ -268,7 +268,7 @@
   #musicBtn.off .ring { animation-play-state: paused; }
   /* welcome note on the first page — Figma 109:185 (text scaled ×0.753 like the rest) */
   /* welcome — Figma 118:3 → 118:13 → 118:22 → 118:36: one sentence at a time, in the middle of an empty page */
-  #hello { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center;
+  #hello { position: fixed; left: 50%; top: calc(100% * 0.875); transform: translateX(-50%); text-align: center;   /* same line as every question */
     width: min(92vw, max(320px, calc(700 * min(1px, 0.06614vw)))); color: var(--ink); z-index: 5;
     font-family: "Martian Mono", ui-monospace, monospace; font-weight: 300; font-size: max(9px, calc(11.28 * min(1px, 0.06614vw)));
     opacity: 0; pointer-events: none; transition: opacity .6s ease; }
