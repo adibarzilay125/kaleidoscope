@@ -969,7 +969,7 @@ void main(){
     f = mix(f, fmB > 0.5 ? formField(qo, EB, seg2) * fkB : blobs(qo, seed2, nb2) * 0.33*pow(2.0/max(nb2, 1.0), 0.65), segK);
   }
   vec4 tunnel = vec4(0.0);
-  if(dive > 0.001){
+  if(dive > 0.001 && false){   // (the ripple copies are off: the breathing shows your own shape, untouched)
     // shape within shape within shape: an endless, organic tunnel of the kaleidoscope pulling you in.
     // Three nested generations are visible at once; each is born at the rim, swirls and melts as it
     // sinks towards the centre, and hands over seamlessly to the next. The pull follows the breath
@@ -1042,7 +1042,7 @@ void main(){
   float gm = 1.0 - smoothstep(spread0 * 1.6, spread0 * 1.6 + 0.35, length(p0));   // a soft, widening circle of halo colour
   tunnel = vec4(tunnel.rgb + ground * (1.0 - tunnel.a) * gm, tunnel.a + (1.0 - tunnel.a) * gm);
   if(dive > 0.001){
-    O = mix(O, tunnel, smoothstep(0.0, 0.35, dive));
+    // your own shape, exactly as you made it, simply breathing — only the page behind it fills with its halo colour
     O = O + vec4(ground, 1.0) * (1.0 - O.a) * gm;   // inside the spreading halo, no white page shows through
     // a still point of light at the very centre to rest the eyes on: soft, round, slowly swelling with the breath
     float pr = length(p0);
@@ -1213,7 +1213,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797268092";
+  const BUILD = "b-1797268343";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1394,7 +1394,7 @@ void main(){
     rotVel = 0; stage.classList.add("dragging");
   });
   const endDrag = () => {
-    if (drag && !drag.moved) { mouse.pulse = 1; Sound.bell(Sound.note(3 + Math.round(Math.hypot(mouse.tx, mouse.ty) * 8)), 0.6, 5); } // click → pulse
+    if (drag && !drag.moved) { mouse.pulse = 1; if (!document.body.classList.contains("breathe")) Sound.bell(Sound.note(3 + Math.round(Math.hypot(mouse.tx, mouse.ty) * 8)), 0.6, 5); } // click → pulse
     if (drag && !drag.moved) rotVel = 0;
     drag = null; stage.classList.remove("dragging");
   };
@@ -1924,7 +1924,7 @@ void main(){
       if (breath.phase !== "run" || !document.body.classList.contains("inhale")) return;   // left the practice meanwhile
       setBreathText(st.label, st.count); el.style.opacity = st.end ? 0 : 1;
     }, 150);
-    if (st.dir) Sound.bell(Sound.note(st.dir > 0 ? 0 : 5), 0.3, st.dir > 0 ? 4 : 6);
+    if (st.dir) Sound.bell(Sound.note(st.dir > 0 ? 0 : 5), 0.25, st.dir > 0 ? 3.5 : 5);   // the first count — the same soft tone as every count
   }
   // nine dots = nine breaths; the one you're on glows, and flares on every count
   function markDots(now, upto) {
