@@ -986,7 +986,7 @@ void main(){
   ["R","T","seg","rot","nb","spread","soft","seed","paper","c1","c2","c3","M","mStr","mRad","off","zoom","stretch","sizeMix","motion","twist","warp","circ","glow","seed2","seedK","split","textHole","dive","diveT","bre","nz","auraK","sharp","sides"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   // ---- off-screen measuring pass (96×96) for size normalisation ----
-  const MS = 96, NORM = { f: 1, target: 1, frame: 0, ref: 0.42 };
+  const MS = 96, NORM = { f: 1, target: 1, frame: 0, ref: 0.42, air: 0 };
   const SEED = { a: 0, b: 0, k: 0, t0: 0 };
   const mTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MS, MS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -1015,6 +1015,25 @@ void main(){
     gl.uniform1f(U.circ, CIRC.v); gl.uniform1f(U.auraK, 1);
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
     if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, r / NORM.ref));
+    // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
+    // open it up — fewer pieces, further apart, more drawn out — until light comes through it
+    let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
+    if (!asBall && onShape && Math.abs(smooth.spread - Math.min(1, S.spread)) < 0.03 && Math.abs(smooth.stretch - S.stretch) < 0.03) {
+      const rp = r / 4 * MS; let inside = 0, solid = 0;
+      for (let y = 0; y < MS; y++) for (let x = 0; x < MS; x++) {
+        const d2 = (x - c) * (x - c) + (y - c) * (y - c);
+        if (d2 > rp * rp * 0.55) continue;           // the core of the form (inner ~75% of its radius)
+        inside++; if (mPix[(y * MS + x) * 4 + 3] > 235) solid++;
+      }
+      NORM.lastFill = solid / Math.max(1, inside);
+      if (NORM.air < 5 && inside > 20 && solid / inside > 0.75) {
+        NORM.air++;
+        setVal("spread", +Math.min(1, S.spread + 0.15).toFixed(2));
+        setVal("stretch", +(S.stretch * 0.45).toFixed(2));          // drawn-out streaks are what thicken a form into a mass
+        setVal("sizeMix", +(S.sizeMix * 0.6).toFixed(2));
+        if (S.blobs > 2) setVal("blobs", S.blobs - 1);
+      }
+    }
   }
   const hex = h => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
@@ -2207,13 +2226,15 @@ void main(){
       // drifts across the page — so every small move reveals another shape, always the same in the same place
       const cx = Math.min(7, Math.floor(u * 8)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
       const r = (k) => hsh(cell * 13 + k * 101 + 7);                    // fixed per-cell values (0…1)
+      if (cell !== G.shapeCell) { G.shapeCell = cell; NORM.air = 0; }   // how much this cell's form had to be opened up (see measureShape)
       S.seed = 3 + r(1) * 95;
       setVal("segments", Math.round(2 + 14 * (0.5 * u + 0.5 * r(2))));
-      setVal("blobs", Math.round(2 + 8 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));
-      setVal("spread", +(0.1 + 0.9 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));
+      // airy, not heavy: fewer blobs, kept apart, so every form has open space and light through it — no solid stains
+      setVal("blobs", Math.round(2 + 4 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));
+      setVal("spread", +(0.45 + 0.55 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));
       setVal("sizeMix", +(0.2 + 1.8 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));
       setVal("twist", +((r(6) - 0.5) * 7 * (0.4 + 0.6 * v)).toFixed(2));
-      setVal("stretch", +(r(7) > 0.55 ? 0.7 * r(8) : 0.08 * r(8)).toFixed(2));
+      setVal("stretch", +(r(7) > 0.55 ? 0.6 * r(8) : 0.08 * r(8)).toFixed(2));
       setVal("warp", +(r(9) > 0.6 ? 0.85 * r(10) : 0.1 * r(10)).toFixed(2));
       setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
       setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
@@ -2221,6 +2242,17 @@ void main(){
       const angular = r(12) > 0.48;
       setVal("sharp", angular ? +(0.35 + 0.3 * r(13)).toFixed(2) : 0);
       setVal("sides", [3, 3, 4, 4, 5, 6][Math.floor(r(14) * 6)]);
+      if (angular) {   // angular forms fill up fastest — keep them light: few, well-separated, drawn-out pieces
+        setVal("blobs", Math.min(S.blobs, 3));
+        setVal("spread", Math.max(S.spread, 0.8));
+      }
+      const air = NORM.air || 0;
+      if (air) {
+        setVal("spread", +Math.min(1, S.spread + 0.15 * air).toFixed(2));
+        setVal("stretch", +(S.stretch * Math.pow(0.45, air)).toFixed(2));
+        setVal("sizeMix", +(S.sizeMix * Math.pow(0.6, air)).toFixed(2));
+        setVal("blobs", Math.max(2, S.blobs - air));
+      }
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
