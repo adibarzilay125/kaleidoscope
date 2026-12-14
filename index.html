@@ -1145,7 +1145,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797258366";
+  const BUILD = "b-1797258599";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -1286,13 +1286,13 @@ void main(){
     intro = false; startedAt = performance.now();
     document.body.classList.remove("intro");
     mouse.pulse = 1;
-    Sound.init();                          // sound is ready, but stays silent until you shape something
+    Sound.init(); Sound.layers(1);         // the music begins the moment you touch the page
     // guided mode: questions arrive one by one instead of the toolbar
     document.body.classList.add("guided");
     // the process starts from a plain, bright white circle…
     CIRC.t = 1; CIRC.rate = 0.05;
     ["c1", "c2", "c3"].forEach(k => { setVal(k, "#FFFFFF"); $(k).value = "#FFFFFF"; });
-    setTimeout(runGuide, 6500);           // the form gathers into the ball (~4.5s), then two quiet seconds before the words
+    setTimeout(runGuide, 3300);           // the form gathers into the ball (~4.5s), then two quiet seconds before the words
   }
 
   stage.addEventListener("pointermove", e => {
@@ -2171,7 +2171,7 @@ void main(){
     G.tm = setTimeout(() => $(cur().q).classList.add("on"), 420);     // the next question rises in as the last one fades
   }
   function runGuide() {
-    HELLO.shown = false; setTimeout(showHello, 1200);
+    HELLO.shown = false; setTimeout(showHello, 400);
     resetGuide(); G.bgPicked = false; G.ready = false; G.moved = 0; G.firstMove = 0;   // questions wait for the welcome note
     stepEffects();
   }
