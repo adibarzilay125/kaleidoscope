@@ -1050,8 +1050,8 @@ void main(){
     O = O + tunnel * (1.0 - O.a) * smoothstep(0.0, 0.35, dive);   // behind your shape: more and more copies of it, on its halo colour
     // a still point of light at the very centre to rest the eyes on: soft, round, slowly swelling with the breath
     float pr = length(p0);
-    float pr0 = 0.011 + 0.005 * bre;
-    float pt = exp(-pr*pr / (pr0*pr0)) + 0.35 * exp(-pr*pr / (pr0*pr0*9.0));
+    float pr0 = 0.0075 + 0.0035 * bre;   // a little smaller
+    float pt = exp(-pr*pr / (pr0*pr0)) + 0.25 * exp(-pr*pr / (pr0*pr0*7.0));
     O.rgb = mix(O.rgb, vec3(1.0), clamp(pt, 0.0, 1.0) * smoothstep(0.3, 0.9, dive));
   }
   if(circ > 0.001){
@@ -1237,7 +1237,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797272389";
+  const BUILD = "b-1797272628";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
