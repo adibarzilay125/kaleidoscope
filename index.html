@@ -1021,7 +1021,7 @@ void main(){
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
       w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
-      float rb2 = length(u2) * fR; float fcB = 0.55 * 0.33*0.055/(rb2*rb2 + 0.002) + 0.45 * 6.0 * pow(f2 / (f2 + 0.4), 2.0);
+      float rb2 = length(u2) * fR; float fcB = 0.55 * 0.33*0.055/(rb2*rb2 + 0.002) + 0.5 * 5.5 * pow(f2 / (f2 + 0.35), 2.0);
       vec4 c = shade(f2 * K, fcB) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
@@ -1050,7 +1050,7 @@ void main(){
   // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
   // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
   float fBall = 0.0;
-  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.045/(rbb*rbb + 0.008); fc = 0.55 * fBall + 0.45 * 6.0 * pow(f / (f + 0.4), 2.0); }   // the ball's order of colours, shaped by the form's own structure
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.045/(rbb*rbb + 0.008); fc = 0.65 * fBall + 0.5 * 5.5 * pow(f / (f + 0.35), 2.0); }   // the ball's order of colours, shaped by the form's own structure
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, mix(1.15 + sw*0.6, 3.4, fmA), fc));   // forms: much longer melts from outside to inside
   col = mix(col, c1, smoothstep(mix(0.55, 1.2, fmA) - 0.15*circ, mix(2.4 + sw*0.9, 6.5, fmA) - 0.45*circ, fc));   // the ball's heart: a fuller, more present centre colour
@@ -1058,8 +1058,8 @@ void main(){
   // forms: the body of every part is your chosen colour (outer → middle), fully there; the deep tone only at the heart
   // one continuous glow: from the faintest outer light to the deepest heart there is no step, no edge —
   // the form is a single special halo, everything melting into everything
-  float gF = f / (f + 0.25);
-  float haloF = pow(gF, 1.1);
+  float gF = f / (f + 0.2);
+  float haloF = pow(gF, 0.9) * smoothstep(0.0, 0.06, f) + 0.0;   // full, rich body — still melting softly at every edge
   // all your colours, always: the colour ball's own heart glows softly at the centre of every form,
   // so the outer, the middle AND the deep colour are there in every shape, at every step
   haloF = max(haloF, pow(smoothstep(0.05, 7.0, fBall), 0.8) * 0.9);   // a soft heart, no edge
@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797288455";
+  const BUILD = "b-1797288642";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
