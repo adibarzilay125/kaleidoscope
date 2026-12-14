@@ -1159,7 +1159,7 @@ void main(){
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
     // measured as it is right now (moving blobs and all), so every shape always fills exactly the same outline
     if (r > 0.02) NORM.rawR = r;
-    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 1.3 : 1.0) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
+    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 0.95 : 0.7) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
     let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
@@ -1287,7 +1287,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797287622";
+  const BUILD = "b-1797287718";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
