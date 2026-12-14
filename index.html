@@ -1021,7 +1021,7 @@ void main(){
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
       w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
-      float rb2 = length(u2) * fR; float fcB = 0.33*0.055/(rb2*rb2 + 0.002) * mix(0.8, 1.2, smoothstep(0.3, 3.0, f2));
+      float rb2 = length(u2) * fR; float fcB = 0.55 * 0.33*0.055/(rb2*rb2 + 0.002) + 0.45 * f2 * 0.8;
       vec4 c = shade(f2 * K, fcB) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
@@ -1050,7 +1050,7 @@ void main(){
   // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
   // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
   float fBall = 0.0;
-  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = fBall * mix(0.8, 1.2, smoothstep(0.3, 3.0, f)); }
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = 0.55 * fBall + 0.45 * f * 0.8; }   // the ball's order of colours, shaped by the form's own structure
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, 1.15 + sw*0.6, fc));
   col = mix(col, c1, smoothstep(0.55, 2.4 + sw*0.9, fc));
@@ -1065,10 +1065,10 @@ void main(){
   // the colour ball's own glow stays exactly as it was in the colour step; the form sits inside it
   float rH = length(uv) * fR * 0.55;                       // the glow reaches well beyond the form, as wide as around the ball
   float fH = 0.33*0.055/(rH*rH + 0.002);
-  float ballHalo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, fH) * (1.0 - dive);
+  float ballHalo = smoothstep(0.002, 0.09, f) * (1.0 - dive);   // the glow hugs the form's own silhouette
   vec3 haloCol = c3;   // the glow is your outer colour itself
   col = mix(col, mix(haloCol, col, haloF), fmA);
-  halo = mix(halo, max(haloF, ballHalo * 0.5), fmA);   // a see-through glow: the form inside stays clear
+  halo = mix(halo, max(haloF, ballHalo * 0.45), fmA);   // a see-through glow: the form inside stays clear
   halo *= clearZone;
   // a divine aura: the edge of the shape turns into white light, which spills out around it
   // and is set off by the faintest grey falloff, so the light reads even on the white page
@@ -1200,56 +1200,56 @@ void main(){
   // 50 richer forms: rings within rings, petals with soft hollows, pairs of fine dots, glowing or hollow hearts —
   // [segments, elements]; element = [distance, angle across wedge 0…1, size, drawn-out, strength (negative = soft hollow)]
   const FORMS = [
-    [3, [[0.22, 0, 0.17, 1.2, 1]]],
-    [4, [[0.24, 0, 0.15, 1.2, 1]]],
-    [5, [[0.26, 0, 0.13, 1.3, 1]]],
-    [6, [[0.28, 0, 0.11, 1.5, 1]]],
-    [8, [[0.3, 0, 0.08, 2.2, 1]]],
-    [12, [[0.32, 0, 0.05, 3.5, 0.9], [0, 0, 0.12, 1, 1]]],
-    [5, [[0.2, 0, 0.08, 1, 1], [0.38, 0, 0.06, 2.5, 0.85]]],
-    [4, [[0.35, 0, 0.07, 3.5, 0.9], [0, 0, 0.1, 1, 1]]],
-    [4, [[0.18, 0, 0.12, 1, 1], [0.36, 0, 0.1, 1, 0.9]]],
-    [4, [[0.15, 1, 0.08, 1, 1], [0.3, 1, 0.08, 1, 0.9], [0.45, 1, 0.07, 1, 0.8]]],
-    [6, [[0.34, 0, 0.09, 1, 1]]],
-    [12, [[0.4, 0, 0.06, 1, 0.9]]],
-    [16, [[0.34, 0, 0.08, 0.5, 0.8]]],
-    [10, [[0.22, 0, 0.06, 1, 0.9], [0.42, 1, 0.07, 1, 0.9]]],
-    [3, [[0, 0, 0.16, 1, 1], [0.42, 0, 0.08, 1, 0.85]]],
-    [6, [[0, 0, 0.14, 1, 1], [0.4, 0, 0.06, 1, 0.8]]],
-    [3, [[0.3, 0, 0.1, 1, 1], [0.15, 1, 0.12, 1, 1]]],
-    [4, [[0.28, 1, 0.11, 1, 1], [0.14, 0, 0.13, 1, 1]]],
-    [5, [[0.3, 1, 0.09, 1, 1], [0.18, 0, 0.1, 1.3, 1]]],
-    [4, [[0.3, 0.4, 0.1, 1.2, 1]]],
-    [5, [[0.32, 0.45, 0.08, 1.5, 1]]],
-    [4, [[0.34, 0.35, 0.15, 1.2, 1], [0.36, 0.85, 0.12, 1.2, 0.9], [0, 0, 0.07, 1, 1]]],
-    [3, [[0.3, 0, 0.17, 1.1, 1], [0.26, 1, 0.13, 1.2, 0.85], [0, 0, 0.08, 1, 1]]],
-    [5, [[0.32, 0, 0.13, 1.3, 1], [0.24, 1, 0.1, 1.3, 0.85]]],
-    [6, [[0.2, 0, 0.06, 1.5, 0.9], [0.38, 0, 0.07, 1, 0.9], [0.32, 0.6, 0.05, 1, 0.8]]],
-    [4, [[0.3, 0.6, 0.1, 2, 1]]],
-    [9, [[0.4, 0, 0.05, 2.5, 0.9], [0.18, 0, 0.1, 1, 1]]],
-    [14, [[0.34, 0, 0.05, 2.2, 0.85], [0, 0, 0.15, 1, 1]]],
-    [10, [[0.3, 0, 0.06, 2, 0.95]]],
-    [8, [[0.3, 0, 0.08, 2, 1], [0.22, 1, 0.07, 1.8, 0.85], [0, 0, 0.07, 1, 1]]],
-    [4, [[0.3, 0, 0.12, 1, 1], [0.12, 0, 0.05, 2.5, 0.8]]],
-    [3, [[0.28, 0, 0.09, 2.8, 1]]],
-    [3, [[0.32, 1, 0.1, 0.35, 1], [0, 0, 0.1, 1, 1]]],
-    [4, [[0.34, 0, 0.11, 0.35, 1]]],
-    [6, [[0.38, 0, 0.1, 0.35, 0.9], [0.18, 1, 0.06, 1, 0.9]]],
-    [6, [[0.38, 0, 0.06, 2.5, 0.9], [0.22, 1, 0.07, 1.6, 0.9]]],
-    [8, [[0.4, 0, 0.05, 2.6, 0.85], [0.24, 1, 0.06, 1.8, 0.85]]],
-    [4, [[0.42, 0, 0.06, 3, 0.9], [0.25, 1, 0.06, 2, 0.85], [0, 0, 0.09, 1, 1]]],
-    [6, [[0.15, 0, 0.05, 1, 0.9], [0.28, 0, 0.065, 1, 0.9], [0.44, 0, 0.08, 1, 0.9]]],
-    [8, [[0.2, 0, 0.05, 1, 0.9], [0.36, 1, 0.06, 1, 0.9]]],
-    [7, [[0, 0, 0.15, 1, 1], [0.3, 0, 0.08, 1.4, 0.9]]],
-    [4, [[0.25, 0, 0.12, 2.2, 1]]],
-    [3, [[0.3, 0, 0.12, 1.3, 1], [0.22, 1, 0.07, 1, 0.8]]],
-    [12, [[0.3, 0.5, 0.05, 1.3, 0.85], [0, 0, 0.1, 1, 1]]],
-    [5, [[0.22, 0, 0.11, 1.6, 1], [0.4, 0, 0.06, 1, 0.8]]],
-    [7, [[0.32, 0, 0.07, 2.6, 1]]],
-    [4, [[0.32, 0, 0.12, 1, 1], [0.32, 1, 0.07, 1, 0.8]]],
-    [8, [[0.16, 1, 0.045, 1, 0.85], [0.3, 0, 0.055, 1, 0.85], [0.44, 1, 0.065, 1, 0.85]]],
-    [6, [[0.12, 0, 0.07, 1, 1], [0.34, 0, 0.1, 0.6, 0.9]]],
-    [10, [[0.3, 0, 0.09, 1, 0.95], [0, 0, 0.09, 1, 1]]]
+    [1, [[0.0, 0, 0.112, 1, 1], [0.462, 0, 0.056, 1.8, 0.9]]],
+    [1, [[0.21, 1, 0.105, 1, 1], [0.378, 0.3, 0.063, 1.6, 1], [0.525, 0, 0.035, 1, 0.8]]],
+    [1, [[0.294, 0.25, 0.091, 1, 1], [0.378, 1, 0.056, 1.6, 1]]],
+    [1, [[0.42, 0.3, 0.098, 1.2, 1], [0.42, 0.7, 0.077, 1.2, 0.9], [0.084, 0, 0.035, 2.5, 1]]],
+    [1, [[0.525, 0, 0.049, 0.5, 0.9], [0.105, 0, 0.042, 1, 0.9], [0.42, 1, 0.098, 1, 1]]],
+    [1, [[0.462, 0.35, 0.091, 1.1, 1], [0.525, 0, 0.063, 1.5, 0.9], [0.42, 1, 0.07, 1.3, 1], [0.042, 0, 0.042, 1, 1]]],
+    [1, [[0.252, 0, 0.07, 2.5, 1], [0.252, 1, 0.07, 2.5, 1]]],
+    [1, [[0.462, 0, 0.091, 0.6, 1], [0.462, 1, 0.091, 0.6, 1], [0.042, 0, 0.035, 1, 0.8]]],
+    [1, [[0.462, 0.5, 0.084, 0.5, 1], [0.042, 0, 0.056, 1, 1]]],
+    [1, [[0.525, 0.45, 0.105, 0.8, 1], [0.315, 0, 0.035, 2, 0.9]]],
+    [1, [[0.525, 0, 0.056, 2, 1], [0.21, 0.6, 0.077, 1, 1], [0.315, 1, 0.028, 2, 0.8]]],
+    [1, [[0.042, 0, 0.042, 1, 1], [0.252, 0, 0.035, 1, 1], [0.252, 1, 0.049, 1.3, 1], [0.42, 0.4, 0.035, 3, 0.8], [0.42, 0.7, 0.035, 3, 0.8]]],
+    [1, [[0.42, 0.35, 0.049, 3, 1], [0.042, 0, 0.049, 1, 1]]],
+    [1, [[0.063, 0, 0.084, 1.3, 1], [0.462, 1, 0.063, 0.6, 0.9]]],
+    [1, [[0.315, 0, 0.07, 1, 1], [0.315, 1, 0.07, 1, 1], [0.42, 0.5, 0.049, 1, 0.9]]],
+    [1, [[0.21, 1, 0.091, 0.6, 1], [0.462, 0.15, 0.035, 2, 0.9], [0.525, 0, 0.035, 2.5, 0.9], [0.378, 0.35, 0.035, 2, 0.9]]],
+    [1, [[0.378, 0.5, 0.084, 1, 1]]],
+    [1, [[0.525, 0.25, 0.042, 3, 0.9], [0.525, 0.12, 0.042, 3, 0.9], [0.042, 0, 0.056, 1, 1], [0.315, 1, 0.042, 1, 0.8]]],
+    [1, [[0.42, 0, 0.035, 3, 0.9], [0.42, 0.75, 0.056, 1.6, 1], [0.525, 0, 0.035, 1, 0.9]]],
+    [1, [[0.252, 1, 0.098, 1.2, 1], [0.525, 0.85, 0.042, 1.6, 0.9], [0.42, 0, 0.028, 2.5, 0.8]]],
+    [12, [[0, 0, 0.1, 1, 1], [0.36, 0, 0.05, 0.5, 0.8]]],
+    [3, [[0.18, 1, 0.14, 1, 1], [0.12, 0, 0.12, 1, 1]]],
+    [4, [[0.2, 1, 0.13, 1, 1], [0.12, 0, 0.12, 1, 1]]],
+    [4, [[0.3, 0, 0.05, 4, 1]]],
+    [3, [[0.3, 0, 0.07, 3, 1]]],
+    [4, [[0.32, 0, 0.1, 1, 1]]],
+    [6, [[0.3, 0, 0.08, 1.8, 1], [0.42, 0, 0.06, 1, 0.9]]],
+    [16, [[0.3, 0, 0.09, 0.4, 0.9]]],
+    [12, [[0.2, 0, 0.05, 0.4, 0.85], [0.38, 1, 0.06, 0.4, 0.85]]],
+    [16, [[0.32, 0, 0.03, 5, 0.85], [0, 0, 0.09, 1, 1]]],
+    [5, [[0.2, 0, 0.11, 1.6, 1]]],
+    [5, [[0.28, 0, 0.05, 3.5, 1]]],
+    [8, [[0.25, 0, 0.03, 4, 0.9], [0.48, 0, 0.05, 1, 0.9]]],
+    [5, [[0.24, 0, 0.13, 1, 1]]],
+    [12, [[0.28, 0, 0.04, 3, 0.95], [0, 0, 0.08, 1, 1]]],
+    [4, [[0.35, 0, 0.05, 3.5, 1], [0.22, 1, 0.05, 2.2, 0.9]]],
+    [4, [[0.24, 0.35, 0.1, 1, 1]]],
+    [7, [[0.34, 0.5, 0.06, 1.5, 0.9]]],
+    [6, [[0.14, 0, 0.05, 1, 0.9], [0.28, 1, 0.06, 1, 0.9], [0.44, 0, 0.07, 1, 0.9]]],
+    [6, [[0.22, 0, 0.03, 4, 0.9], [0.44, 0, 0.09, 1, 1]]],
+    [3, [[0.3, 0, 0.12, 1, 1], [0, 0, 0.1, 1, 1]]],
+    [4, [[0.3, 1, 0.1, 1, 1]]],
+    [6, [[0.18, 0, 0.04, 3, 0.9], [0.36, 0, 0.06, 1, 0.9], [0.32, 0.55, 0.045, 1, 0.8]]],
+    [6, [[0.14, 1, 0.12, 1, 1], [0.1, 0, 0.1, 1, 1]]],
+    [8, [[0.3, 0, 0.05, 2.8, 0.9], [0.18, 1, 0.06, 1.8, 0.9]]],
+    [3, [[0, 0, 0.17, 1, 1], [0.46, 0, 0.07, 1, 0.9]]],
+    [6, [[0.2, 0, 0.09, 1.8, 1], [0.36, 1, 0.07, 2, 0.9]]],
+    [9, [[0.38, 0, 0.04, 3, 0.9], [0.16, 0, 0.09, 1, 1]]],
+    [10, [[0.18, 0, 0.12, 1, 1], [0.3, 0, 0.05, 1, 0.9]]],
+    [10, [[0.3, 0.5, 0.07, 1.2, 1], [0.16, 0, 0.06, 1.2, 1]]]
   ].map(([seg, e]) => ({ seg, e }));
   const SPLIT = { v: 0 }, DIVE = { v: 0, t: 0 }, HZ = { v: 1 }, ORB = { v: 0 }, BRS = { v: 0 }, SEGX = { k: 0 }, TR = { k: 0 };
   const CIRC = { v: 1, t: 1, rate: 0.3 };   // circle blend: value, target, easing — the site opens on the white ball
@@ -1285,7 +1285,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797286028";
+  const BUILD = "b-1797286415";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2592,7 +2592,7 @@ void main(){
   function stepForm(dir) {
     if (!G.ready || !document.body.classList.contains("guided") || document.body.classList.contains("breathe") || cur().key !== "shape") return false;
     const n = FORMS.length, fi = (((S.form == null ? 0 : S.form) + dir) % n + n) % n;
-    S.orb = 0; S.form = fi; setVal("segments", FORMS[fi].seg);
+    S.orb = 0; S.form = fi; setVal("segments", FORMS[fi].seg); setVal("rotation", 90);
     G.lock = 160; G.moved = Math.max(G.moved || 0, 601);       // the mouse doesn't take it straight back
     const c = $("needColor"); c.textContent = `Form ${fi + 1} / ${n}`;
     c.style.top = ($(cur().q).getBoundingClientRect().bottom + 14) + "px"; c.classList.add("on");
@@ -2660,6 +2660,8 @@ void main(){
       setVal("motion", +(1.1 + 0.7 * wave(TAU * u * 1.5 + v)).toFixed(2));
       S.orb = 0; S.form = fi;
       setVal("segments", FORMS[fi].seg);
+      if (!G.answered || !G.answered.has(G.step + 1)) setVal("spin", 0);
+      setVal("rotation", 90);   // upright: the mirrored forms (drops, bells, wings) stand straight, like on a page
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
