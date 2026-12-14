@@ -1145,7 +1145,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797257634";
+  const BUILD = "b-1797257837";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2461,66 +2461,20 @@ void main(){
       // many more forms: the page is a fixed 8 × 5 grid of 40 arrangements. Each cell has its own seed and its
       // own character (petal count, number & spread of blobs, twist, stretch, melt), blended with smooth
       // drifts across the page — so every small move reveals another shape, always the same in the same place
-      const cx = Math.min(23, Math.floor(u * 24)), cy = Math.min(13, Math.floor(v * 14)), cell = cx * 14 + cy;   // 336 places: every small move is a new form
+      const cx = Math.min(7, Math.floor(u * 8)), cy = Math.min(4, Math.floor(v * 5)), cell = cx * 5 + cy;
       const r = (k) => hsh(cell * 13 + k * 101 + 7);                    // fixed per-cell values (0…1)
-      if (cell !== G.shapeCell) { G.shapeCell = cell; NORM.air = 0; }   // how much this cell's form had to be opened up (see measureShape)
       S.seed = 3 + r(1) * 95;
-      setVal("segments", Math.round(3 + 11 * r(2)));
-      // airy, not heavy: fewer blobs, kept apart, so every form has open space and light through it — no solid stains
-      setVal("blobs", Math.round(2 + 5 * r(3)));   // fuller: more pieces
-      setVal("spread", +(0.25 + 0.7 * r(4)).toFixed(2));   // closer together
-      setVal("sizeMix", +(0.4 + 1.6 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));   // fuller, rounder blobs
-      setVal("twist", 0);   // no spirals — the form simply floats
-      setVal("stretch", +(r(7) > 0.6 ? 0.45 + 0.35 * r(8) : 0.05 * r(8)).toFixed(2));   // many forms sharpen into pointed petals   // rarely drawn into rays
-      setVal("warp", +(0.08 * r(10)).toFixed(2));
-      setVal("motion", +(1.0 + 0.8 * wave(TAU * u * 1.5 + v)).toFixed(2));   // always moving
-      setVal("softness", 1.1);   // the same blur for every form, all the time
-      // about half the cells are angular: triangles, squares, pentagons, hexagons — crisp, not only round
-      const angular = false;
-      // a second family, from the references: orbital clouds (two lobes, cloverleaves), stars with round tips,
-      // rings of drops with holes between them — fewer, bolder symmetries, same soft language
-      const fam = r(15);
-      S.orb = 0;
-      if (fam >= 0.25 && fam < 0.55) {
-        // rings of beads: many small round drops strung on one circle, sometimes with a second smaller ring inside
-        setVal("segments", Math.round(12 + 12 * r(21)));
-        setVal("blobs", r(22) > 0.5 ? 3 : 2);
-        setVal("spread", +(0.55 + 0.35 * r(23)).toFixed(2));
-        setVal("sizeMix", +(0.3 + 0.3 * r(24)).toFixed(2));
-        setVal("stretch", r(25) > 0.65 ? +(0.4 + 0.3 * r(26)).toFixed(2) : 0);   // some beads drawn into points
-        setVal("warp", 0);
-      }
-      if (fam < 0.25) {   // (the closed-oval clouds are gone — only clearly lobed ones remain)
-        // orbital clouds (from the references): lobes, crescents, petals and tiny cores, mirrored top/bottom
-        const O = [
-          { oA: [1, 0.62, 0.20, 4.0], oB: [1, 0.55, 0.20, 3.4], oC: [1.5708, 0.0, 1.0, 0.0] },  // a cross with a tiny four-dot heart
-          { oA: [3, 0.55, 0.24, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 0.0, 1.0] },         // six petals, split across the middle
-          { oA: [3, 0.55, 0.24, 4.0], oB: [1, 0.48, 0.12, 3.4], oC: [1.5708, 0.0, 0.0, 0.0] },  // six petals with a band across
-          { oA: [2, 0.55, 0.22, 4.2], oB: [1, 0.0, 0.1, 0.0], oC: [0, 0.0, 1.0, 0.0] },         // cloverleaf with a heart
-        ];
-        const o = O[Math.floor(r(16) * O.length)];
-        // every place gives its own version: lobes a little rounder or longer, further out or closer in
-        const v1 = 0.85 + 0.3 * r(17), v2 = 0.8 + 0.4 * r(18), v3 = 0.85 + 0.3 * r(19);
-        S.orb = 1;
-        S.oA = [o.oA[0], o.oA[1] * v1, o.oA[2] * v2, o.oA[3]];
-        S.oB = [o.oB[0], o.oB[1] * v3, o.oB[2] * v2, o.oB[3]];
-        S.oC = [o.oC[0], o.oC[1] * (0.7 + 0.6 * r(20)), o.oC[2], o.oC[3]];
-        setVal("blobs", 2); setVal("spread", 0.5); setVal("stretch", 0); setVal("warp", 0);   // the blob layer underneath stays calm
-        NORM.sig = "";   // re-measure the size right away
-      }   // mostly round, full forms; a few with soft corners
-      setVal("sharp", angular ? +(0.35 + 0.3 * r(13)).toFixed(2) : 0);
-      setVal("sides", [3, 3, 4, 4, 5, 6][Math.floor(r(14) * 6)]);
-      if (angular) {   // angular forms fill up fastest — keep them light: few, well-separated, drawn-out pieces
-        setVal("blobs", Math.min(S.blobs, 3));
-        setVal("spread", Math.max(S.spread, 0.8));
-      }
-      const air = NORM.air || 0;
-      if (air) {
-        setVal("spread", +Math.min(1, S.spread + 0.15 * air).toFixed(2));
-        setVal("stretch", +(S.stretch * Math.pow(0.45, air)).toFixed(2));
-        setVal("sizeMix", +(S.sizeMix * Math.pow(0.6, air)).toFixed(2));
-        setVal("blobs", Math.max(2, S.blobs - air));
-      }
+      setVal("segments", Math.round(2 + 14 * (0.5 * u + 0.5 * r(2))));
+      setVal("blobs", Math.round(2 + 8 * (0.4 * wave(TAU * (u + v) - 1.2) + 0.6 * r(3))));
+      setVal("spread", +(0.1 + 0.9 * (0.4 * wave(TAU * v + Math.PI * u) + 0.6 * r(4))).toFixed(2));
+      setVal("sizeMix", +(0.2 + 1.8 * (0.4 * wave(TAU * (v - u) * 0.75) + 0.6 * r(5))).toFixed(2));
+      setVal("twist", +((r(6) - 0.5) * 7 * (0.4 + 0.6 * v)).toFixed(2));
+      setVal("stretch", +(r(7) > 0.55 ? 0.7 * r(8) : 0.08 * r(8)).toFixed(2));
+      setVal("warp", +(r(9) > 0.6 ? 0.85 * r(10) : 0.1 * r(10)).toFixed(2));
+      setVal("motion", +(0.5 + 1.6 * wave(TAU * u * 1.5 + v)).toFixed(2));
+      setVal("softness", +(0.75 + 0.9 * r(11)).toFixed(2));
+      // (back to the forms from the start of the day; the cloud/bead/angular families are off)
+      S.orb = 0; setVal("sharp", 0);
     }
     if (Math.abs(t - lastGT) > 0.04) { Sound.tick(t); lastGT = t; }
   });
