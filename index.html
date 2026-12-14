@@ -1021,7 +1021,7 @@ void main(){
       // born softly from nothing, dissolving softly as it grows past the screen: no flashes, no jumps
       float w = smoothstep(0.5, 1.5, pos) * (1.0 - smoothstep(3.6, 5.0, pos));
       w *= mix(0.3, 1.0, smoothstep(0.25, 0.75, abs(pos - 2.0)));   // the copy at your shape's own size steps back: yours is there
-      float rb2 = length(u2) * fR; float fcB = 0.55 * 0.33*0.055/(rb2*rb2 + 0.002) + 0.45 * 1.6 * sqrt(f2);
+      float rb2 = length(u2) * fR; float fcB = 0.55 * 0.33*0.055/(rb2*rb2 + 0.002) + 0.45 * 6.0 * pow(f2 / (f2 + 0.4), 2.0);
       vec4 c = shade(f2 * K, fcB) * w * smoothstep(0.3, 0.85, f2 * K);   // the copies keep their own body, without the wide glow that washed them together
       tunnel = tunnel + c * (1.0 - tunnel.a);       // the newer, smaller copy sits in front
     }
@@ -1050,13 +1050,16 @@ void main(){
   // across the form from its heart to its edge, with the ball's long, deep blur; the form's parts only lift
   // and lower them a little. So every colour you chose is in the shape, softly blended, no spots.
   float fBall = 0.0;
-  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = 0.55 * fBall + 0.45 * 1.6 * sqrt(f); }   // the ball's order of colours, shaped by the form's own structure
+  if(fmA > 0.5){ float rbb = length(uv) * fR; fBall = 0.33*0.055/(rbb*rbb + 0.002); fc = 0.55 * fBall + 0.45 * 6.0 * pow(f / (f + 0.4), 2.0); }   // the ball's order of colours, shaped by the form's own structure
   // long, overlapping transitions: every colour melts into the next as an ombré, no visible bands
   vec3 col = mix(c3, c2, smoothstep(0.02, mix(1.15 + sw*0.6, 3.4, fmA), fc));   // forms: much longer melts from outside to inside
   col = mix(col, c1, smoothstep(mix(0.55, 1.2, fmA), mix(2.4 + sw*0.9, 6.5, fmA), fc));
   float halo = smoothstep(0.12 - sw*0.06, 0.12 + 0.1 + soft*0.9, f);
   // forms: the body of every part is your chosen colour (outer → middle), fully there; the deep tone only at the heart
-  float haloF = smoothstep(0.01, 0.55, f);   // the body is fully opaque, so its colours are exactly yours, not paled by the page
+  // one continuous glow: from the faintest outer light to the deepest heart there is no step, no edge —
+  // the form is a single special halo, everything melting into everything
+  float gF = f / (f + 0.25);
+  float haloF = pow(gF, 1.1);
   // like the glowing circles on the opening page: every part carries a soft light inside it
   // (no added light: the form shows exactly the colours you chose, nothing mixed in)
   // the shapes' outer glow fades more gently — a blurred, quiet edge rather than a loud rim
@@ -1065,10 +1068,9 @@ void main(){
   // the colour ball's own glow stays exactly as it was in the colour step; the form sits inside it
   float rH = length(uv) * fR * 0.55;                       // the glow reaches well beyond the form, as wide as around the ball
   float fH = 0.33*0.055/(rH*rH + 0.002);
-  float ballHalo = smoothstep(0.0, 0.11, f) * (1.0 - dive);   // a wide glow that spreads far around the form's silhouette
   vec3 haloCol = c3;   // the glow is your outer colour itself
-  col = mix(col, mix(haloCol, col, haloF), fmA);
-  halo = mix(halo, max(haloF, ballHalo * 0.7), fmA);   // a see-through glow: the form inside stays clear
+  col = mix(col, mix(haloCol, col, smoothstep(0.0, 0.9, gF)), fmA);
+  halo = mix(halo, haloF * mix(1.0, smoothstep(0.15, 0.6, gF), dive), fmA);
   halo *= clearZone;
   // a divine aura: the edge of the shape turns into white light, which spills out around it
   // and is set off by the faintest grey falloff, so the light reads even on the white page
@@ -1146,7 +1148,7 @@ void main(){
     const c = MS / 2, bins = new Float32Array(MS);
     let tot = 0;
     for (let y = 0; y < MS; y += 1) for (let x = 0; x < MS; x += 1) {
-      const al = mPix[(y * MS + x) * 4 + 3]; if (al < 8) continue;
+      const al = mPix[(y * MS + x) * 4 + 3]; if (al < 110) continue;   // the body, not the faint far glow
       const bi = Math.min(MS - 1, Math.round(Math.hypot(x - c, y - c)));
       bins[bi] += al; tot += al;
     }
@@ -1157,7 +1159,7 @@ void main(){
     if (asBall) { if (r > 0.02) NORM.ref = r; return; }   // the shape fills the ball's glow, no bigger
     // measured as it is right now (moving blobs and all), so every shape always fills exactly the same outline
     if (r > 0.02) NORM.rawR = r;
-    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 1.6 : 1.25) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
+    if (r > 0.02) NORM.target = Math.max(0.25, Math.min(6, (S.orb ? 1.3 : 1.0) * r / NORM.ref));   // a little smaller than the ball's glow, with room around it
     // no heavy stains: if the form is one solid dark mass (almost every pixel inside it fully opaque),
     // open it up — fewer pieces, further apart, more drawn out — until light comes through it
     let onShape = false; try { onShape = cur().key === "shape"; } catch (e) {}
@@ -1285,7 +1287,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797287362";
+  const BUILD = "b-1797287622";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
