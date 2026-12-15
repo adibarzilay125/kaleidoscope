@@ -561,7 +561,7 @@ If this feeling had a shape, what would it look like ?</p>
       <circle cx="15" cy="10.2" r=".9" fill="currentColor"/><path d="M15 13.2v7.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
   </button>
   <p id="infoText">What if your anxiety had a shape? A color? A size? Close your eyes for a moment and imagine what it might look like. There are no rules here. Just explore what you feel.</p>
-  <div id="doneTip" aria-hidden="true">Click when you’re ready</div>
+  <div id="doneTip" aria-hidden="true"></div>
 
   <button id="toggle" title="Show panel (H)">Menu</button>
 
@@ -1290,7 +1290,7 @@ void main(){
 
 
   // ---------- live preview: open the site with ?live and it reloads itself whenever a new version is published ----------
-  const BUILD = "b-1797288642";
+  const BUILD = "b-1797339425";
   if (/[?&]live\b/.test(location.search) && location.protocol.startsWith("http")) {
     setInterval(async () => {
       try {
@@ -2474,7 +2474,7 @@ void main(){
     const tip = $("doneTip");
     // the tip guides the hand: on the pace question it says "Slow" toward the left and "Fast" toward the right —
     // and in the middle, "Click when you’re ready"
-    let label = "Click when you’re ready";
+    let label = "";   // ("Click when you’re ready" removed — only the invitations and Slow / Fast remain)
     if (G.ready && cur()) {
       // the very first time, on the colour question: invite the hand to move, until the colours have visibly changed
       if (cur().key === "color" && !G.colorSeen) {
@@ -2504,7 +2504,7 @@ void main(){
       if (G.warned > 40) { G.warned = 0; G.moved = Math.max(G.moved || 0, 601); $("needColor").classList.remove("on"); }
     }
     // "Click when you’re ready" always rides along with the pointer (not over a button)
-    $("doneTip").classList.toggle("live", !e.target.closest("button"));
+    $("doneTip").classList.toggle("live", !!label && !e.target.closest("button"));
   });
   document.addEventListener("pointerleave", () => $("doneTip").classList.remove("live"));
 
